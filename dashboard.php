@@ -72,8 +72,8 @@ sg_render_app_start([
 </div>
 
 <?php if ($walletBal <= 0 || $totalCamps === 0): ?>
-<!-- Minimal Single-Line Setup Strip (no nested cards) -->
-<div class="mb-6 px-4 py-3 rounded-xl bg-paper border border-ink/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]">
+<!-- Minimal Setup Banner -->
+<div class="mb-6 px-5 py-3.5 rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]">
   <div class="text-zinc-600">
     <?php if ($walletBal <= 0): ?>
       <strong class="text-ink font-medium">Ready to launch?</strong> Add funds to your wallet or redeem <code class="font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-ink/10">WELCOME25</code> for $25 starter credit.
@@ -131,11 +131,11 @@ sg_render_app_start([
   </div>
 
   <div id="notifications" class="lg:col-span-4 sg-card flex flex-col overflow-hidden">
-    <div class="px-5 py-4 border-b border-ink/[0.08] flex items-center justify-between">
+    <div class="px-5 pt-5 pb-2 flex items-center justify-between">
       <h3 class="text-[14px] font-semibold text-ink">Recent Activity</h3>
       <span class="text-[11px] text-zinc-400">Latest</span>
     </div>
-    <div class="divide-y divide-ink/[0.06] flex-1">
+    <div class="divide-y divide-black/[0.04] flex-1">
       <?php if (empty($notifs)): ?>
         <div class="px-5 py-12 text-[13px] text-zinc-400 text-center">No recent updates.</div>
       <?php else: foreach ($notifs as $n): ?>
@@ -153,7 +153,7 @@ sg_render_app_start([
 
 <!-- Recent Campaigns -->
 <div class="sg-card overflow-hidden">
-  <div class="px-5 py-4 border-b border-ink/[0.08] flex items-center justify-between">
+  <div class="px-5 pt-5 pb-2 flex items-center justify-between">
     <h3 class="text-[14px] font-semibold text-ink">Campaigns</h3>
     <a href="campaigns" class="text-[12px] font-medium text-brand-blue hover:underline">Manage all &rarr;</a>
   </div>

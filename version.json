@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "released_at": "2026-12-31",
   "channel": "stable",
-  "changelog": "Major UI & UX overhaul: removed broken mobile bottom bar, rebuilt responsive hairline dashboard (Stripe/Linear aesthetic), removed invalid-click/fraud counts from advertiser UI, added dedicated Open Journals Monetization studio (/journals) separate from Websites (/publishers), standardized [Logo] Ads header everywhere, and rebuilt public homepage below the hero."
+  "changelog": "Seamless line-free dashboard design (blended sidebar + topbar on #F5F5F4 canvas with floating white surfaces), Meta-Ads-style searchable Reader Interests picker, searchable Country picker (zero raw ISO inputs), both Story Ad & Interstitial selected by default, Follow Journal auto-fill picker (no URL/handle clutter), and dedicated Payments section with Creator Payouts (/payouts)."
 }

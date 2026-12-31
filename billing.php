@@ -115,7 +115,10 @@ sg_render_app_start([
 
 <!-- Ledger -->
 <div class="sg-card overflow-hidden">
-  <div class="px-6 py-4 border-b border-ink/10"><h3 class="text-sm font-semibold text-ink">Transaction Ledger</h3></div>
+  <div class="px-6 pt-5 pb-2 flex items-center justify-between">
+    <h3 class="text-[15px] font-semibold text-ink">Transaction Ledger</h3>
+    <a href="payouts" class="text-[12px] font-medium text-brand-blue hover:underline">Creator Payouts &rarr;</a>
+  </div>
   <div class="overflow-x-auto">
     <table class="sg-table">
       <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Reference</th><th>Status</th><th class="text-right">Amount (USD)</th><th class="text-right">Balance</th></tr></thead>
@@ -196,7 +199,7 @@ const pParams = new URLSearchParams(location.search);
 if (pParams.get('payment') === 'paystack_verify' && pParams.get('ref')) {
   SGAds.api('api/payments.php?action=paystack_verify&ref=' + encodeURIComponent(pParams.get('ref'))).then(r => {
     const b = document.getElementById('paystack-banner');
-    if (r.ok && b) { b.className = 'sg-card p-4 mb-6 bg-emerald-50 border-emerald-200 text-sm text-emerald-900'; b.innerText = 'Payment verified and wallet credited!'; setTimeout(() => location.href = 'billing.php', 1000); }
+    if (r.ok && b) { b.className = 'sg-card p-4 mb-6 bg-emerald-50 text-sm text-emerald-900'; b.innerText = 'Payment verified and wallet credited!'; setTimeout(() => location.href = 'billing', 1000); }
     else if (b) { b.className = 'sg-card p-4 mb-6 bg-red-50 border-red-200 text-sm text-red-900'; b.innerText = r.data.error || 'Verification failed.'; }
   });
 }

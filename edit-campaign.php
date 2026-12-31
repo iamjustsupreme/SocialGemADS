@@ -1,6 +1,6 @@
 <?php
 /**
- * SocialGem Ads Platform — Edit Campaign, Resubmit & A/B Multi-Creative Manager
+ * SocialGem Ads — Edit Campaign, Resubmit & A/B Creative Variants
  */
 
 require_once __DIR__ . '/includes/auth.php';
@@ -20,7 +20,8 @@ if (!$camp) {
 $adSet = $conn->query("SELECT * FROM ad_sets WHERE campaign_id = $cid ORDER BY id DESC LIMIT 1")->fetch_assoc() ?: [];
 $creatives = $conn->query("SELECT * FROM ad_creatives WHERE campaign_id = $cid ORDER BY id ASC")->fetch_all(MYSQLI_ASSOC);
 $primary = $creatives[0] ?? [];
-$countries = implode(', ', json_decode($adSet['target_countries_json'] ?? '[]', true) ?: []);
+$countriesArr = json_decode($adSet['target_countries_json'] ?? '[]', true) ?: [];
+$isJournalObj = ($camp['objective'] ?? '') === 'journal_follows';
 
 sg_render_app_start([
     'title'    => 'Edit Campaign',
@@ -31,7 +32,7 @@ sg_render_app_start([
 ?>
 
 <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-  <a href="campaigns" class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-ink">
+  <a href="campaigns" class="inline-flex items-center gap-1.5 text-[13px] font-medium text-zinc-500 hover:text-ink">
     <ion-icon name="arrow-back"></ion-icon><span>Back to Campaigns</span>
   </a>
   <div class="flex items-center gap-2">
@@ -41,58 +42,81 @@ sg_render_app_start([
 </div>
 
 <?php if (!empty($primary['review_note']) && in_array($primary['review_status'] ?? '', ['rejected', 'changes_requested'], true)): ?>
-  <div class="sg-card p-4 mb-6 bg-amber-50 border-amber-200 text-sm text-amber-900">
+  <div class="sg-card p-4 mb-6 bg-amber-50 text-[13px] text-amber-900">
     <strong>Reviewer Feedback:</strong> <?php echo SGDB::e($primary['review_note']); ?> &mdash; Update your creative below and click <strong>Save &amp; Resubmit</strong>.
   </div>
 <?php endif; ?>
 
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
   <!-- Left: Campaign & Primary Creative Editor -->
-  <form id="edit-form" class="lg:col-span-7 sg-card p-6 space-y-5">
-    <h2 class="text-base font-semibold border-b border-ink/10 pb-3">Campaign Settings &amp; Primary Creative</h2>
-    <div><label class="sg-label">Campaign Name</label><input id="e-name" type="text" required value="<?php echo SGDB::e($camp['name']); ?>" class="sg-input"></div>
+  <form id="edit-form" class="lg:col-span-7 sg-card p-6 sm:p-7 space-y-5">
+    <h2 class="text-[16px] font-semibold text-ink">Campaign Settings &amp; Creative</h2>
+
+    <div>
+      <label class="sg-label" for="e-name">Campaign Name</label>
+      <input id="e-name" type="text" required value="<?php echo SGDB::e($camp['name']); ?>" class="sg-input">
+    </div>
+
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div><label class="sg-label">Daily Budget ($)</label><input id="e-budget" type="number" step="0.5" min="5" value="<?php echo SGDB::e($camp['daily_budget_usd']); ?>" class="sg-input"></div>
-      <div><label class="sg-label">Billing Model</label>
+      <div><label class="sg-label" for="e-budget">Daily Budget ($)</label><input id="e-budget" type="number" step="0.5" min="5" value="<?php echo SGDB::e($camp['daily_budget_usd']); ?>" class="sg-input"></div>
+      <div>
+        <label class="sg-label" for="e-model">Billing Model</label>
         <select id="e-model" class="sg-select">
           <option value="cpc" <?php echo ($adSet['billing_model'] ?? 'cpc') === 'cpc' ? 'selected' : ''; ?>>CPC (Per Click)</option>
           <option value="cpm" <?php echo ($adSet['billing_model'] ?? '') === 'cpm' ? 'selected' : ''; ?>>CPM (Per 1K Views)</option>
         </select>
       </div>
-      <div><label class="sg-label">Max Bid ($)</label><input id="e-bid" type="number" step="0.01" min="0.08" value="<?php echo SGDB::e($adSet['bid_amount_usd'] ?? '0.25'); ?>" class="sg-input"></div>
+      <div><label class="sg-label" for="e-bid">Max Bid ($)</label><input id="e-bid" type="number" step="0.01" min="0.08" value="<?php echo SGDB::e($adSet['bid_amount_usd'] ?? '0.25'); ?>" class="sg-input"></div>
     </div>
+
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div><label class="sg-label">Target Countries (ISO)</label><input id="e-countries" type="text" value="<?php echo SGDB::e($countries); ?>" placeholder="NG, US, GB" class="sg-input"></div>
-      <div><label class="sg-label">Freq. Cap / Reader / Day</label><input id="e-freq" type="number" min="1" max="10" value="<?php echo (int)($adSet['frequency_cap_day'] ?? 3); ?>" class="sg-input"></div>
+      <div>
+        <label class="sg-label">Target Locations</label>
+        <div id="edit-country-picker"></div>
+      </div>
+      <div>
+        <label class="sg-label" for="e-freq">Views / Reader / Day</label>
+        <input id="e-freq" type="number" min="1" max="10" value="<?php echo (int)($adSet['frequency_cap_day'] ?? 3); ?>" class="sg-input">
+      </div>
     </div>
 
     <?php if (!empty($primary)): ?>
-      <div class="pt-3 border-t border-ink/10 space-y-4">
-        <div class="text-xs font-mono uppercase tracking-wider text-stone-400">Primary Creative (#<?php echo (int)$primary['id']; ?>)</div>
-        <div><label class="sg-label">Headline</label><input id="e-headline" type="text" value="<?php echo SGDB::e($primary['headline']); ?>" class="sg-input"></div>
-        <div><label class="sg-label">Ad Copy</label><textarea id="e-body" rows="3" class="sg-textarea"><?php echo SGDB::e($primary['body']); ?></textarea></div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div><label class="sg-label">CTA Text</label><input id="e-cta-t" type="text" value="<?php echo SGDB::e($primary['cta_text']); ?>" class="sg-input"></div>
-          <div class="sm:col-span-2"><label class="sg-label">Destination URL</label><input id="e-cta-u" type="url" value="<?php echo SGDB::e($primary['cta_url']); ?>" class="sg-input"></div>
+      <div class="pt-4 space-y-4">
+        <div class="text-[12px] font-medium text-zinc-400">Primary Creative</div>
+        <div><label class="sg-label" for="e-headline">Headline</label><input id="e-headline" type="text" value="<?php echo SGDB::e($primary['headline']); ?>" class="sg-input"></div>
+        <div><label class="sg-label" for="e-body">Ad Copy</label><textarea id="e-body" rows="3" class="sg-textarea"><?php echo SGDB::e($primary['body']); ?></textarea></div>
+        <?php if (!$isJournalObj): ?>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="sg-label" for="e-cta-t">Call to Action</label><input id="e-cta-t" type="text" value="<?php echo SGDB::e($primary['cta_text']); ?>" class="sg-input"></div>
+            <div class="sm:col-span-2"><label class="sg-label" for="e-cta-u">Destination URL</label><input id="e-cta-u" type="url" value="<?php echo SGDB::e($primary['cta_url']); ?>" class="sg-input"></div>
+          </div>
+        <?php else: ?>
+          <input id="e-cta-t" type="hidden" value="Follow Journal">
+          <input id="e-cta-u" type="hidden" value="<?php echo SGDB::e($primary['cta_url']); ?>">
+        <?php endif; ?>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+          <div><label class="sg-label" for="e-media">Media URL (Optional)</label><input id="e-media" type="url" value="<?php echo SGDB::e($primary['media_url']); ?>" class="sg-input"></div>
+          <label class="sg-btn sg-btn-outline w-full cursor-pointer">
+            <ion-icon name="cloud-upload-outline" class="text-[17px]"></ion-icon>
+            <span id="e-up-lbl">Upload Media</span>
+            <input type="file" accept="image/*,video/mp4" class="hidden" onchange="uploadEditMedia(this)">
+          </label>
         </div>
-        <div><label class="sg-label">Media URL (Optional)</label><input id="e-media" type="url" value="<?php echo SGDB::e($primary['media_url']); ?>" class="sg-input"></div>
       </div>
     <?php endif; ?>
 
-    <div class="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-ink/10">
+    <div class="flex flex-wrap justify-end gap-2.5 pt-2">
       <button type="button" onclick="saveEdits(false)" class="sg-btn sg-btn-outline">Save Changes</button>
-      <button type="button" onclick="saveEdits(true)" class="sg-btn sg-btn-primary">Save &amp; Resubmit for Review</button>
+      <button type="button" onclick="saveEdits(true)" class="sg-btn sg-btn-primary">Save &amp; Resubmit</button>
     </div>
   </form>
 
-  <!-- Right: A/B Multi-Creative Split Testing -->
+  <!-- Right: Creative Variants -->
   <div class="lg:col-span-5 space-y-5">
     <div class="sg-card p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-semibold">A/B Creative Variants (<?php echo count($creatives); ?>)</h3>
-          <p class="text-xs text-stone-500">Add multiple variants — the auction automatically favors the highest-CTR creative.</p>
-        </div>
+      <div>
+        <h3 class="text-[15px] font-semibold text-ink">Creative Variants (<?php echo count($creatives); ?>)</h3>
+        <p class="text-[12.5px] text-zinc-500 mt-0.5">Delivery automatically favors the highest-performing creative.</p>
       </div>
 
       <div class="space-y-3">
@@ -101,19 +125,19 @@ sg_render_app_start([
           $clks = (int)$cr['clicks'];
           $ctr = $imps > 0 ? round(($clks / $imps) * 100, 2) : 0;
         ?>
-          <div class="p-4 rounded-2xl bg-paper border border-ink/10 space-y-2">
+          <div class="p-4 rounded-xl bg-[#F7F7F5] space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-mono font-bold text-brand-blue">Variant <?php echo chr(65 + $idx); ?> &middot; <?php echo $cr['format'] === 'interstitial' ? 'Interstitial' : 'Story Ad'; ?></span>
+              <span class="text-[12px] font-medium text-brand-blue">Variant <?php echo chr(65 + $idx); ?> &middot; <?php echo $cr['format'] === 'interstitial' ? 'Interstitial' : 'Story Ad'; ?></span>
               <span class="sg-badge sg-badge-<?php echo SGDB::e($cr['review_status']); ?>"><?php echo SGDB::e($cr['review_status']); ?></span>
             </div>
-            <div class="font-semibold text-sm text-ink"><?php echo SGDB::e($cr['headline']); ?></div>
-            <div class="text-xs text-stone-500 line-clamp-2"><?php echo SGDB::e($cr['body']); ?></div>
-            <div class="flex items-center justify-between pt-2 border-t border-ink/[0.06] text-[11px] font-mono tnum">
-              <span><?php echo number_format($imps); ?> impr &middot; <?php echo number_format($clks); ?> clicks &middot; <strong><?php echo $ctr; ?>% CTR</strong></span>
-              <div class="flex gap-1.5">
-                <button type="button" onclick="toggleVariant(<?php echo (int)$cr['id']; ?>,'<?php echo $cr['status']==='active'?'paused':'active'; ?>')" class="text-xs font-sans font-semibold text-brand-blue hover:underline cursor-pointer"><?php echo $cr['status']==='active'?'Pause':'Enable'; ?></button>
+            <div class="font-medium text-[14px] text-ink"><?php echo SGDB::e($cr['headline']); ?></div>
+            <div class="text-[12.5px] text-zinc-500 line-clamp-2"><?php echo SGDB::e($cr['body']); ?></div>
+            <div class="flex items-center justify-between pt-2 text-[12px] text-zinc-500 tnum">
+              <span><?php echo number_format($imps); ?> impr &middot; <?php echo number_format($clks); ?> clicks &middot; <strong class="text-ink"><?php echo $ctr; ?>%</strong></span>
+              <div class="flex gap-2.5">
+                <button type="button" onclick="toggleVariant(<?php echo (int)$cr['id']; ?>,'<?php echo $cr['status']==='active'?'paused':'active'; ?>')" class="font-medium text-brand-blue hover:underline cursor-pointer"><?php echo $cr['status']==='active'?'Pause':'Enable'; ?></button>
                 <?php if (count($creatives) > 1): ?>
-                  <button type="button" onclick="deleteVariant(<?php echo (int)$cr['id']; ?>)" class="text-xs font-sans font-semibold text-red-600 hover:underline cursor-pointer">Remove</button>
+                  <button type="button" onclick="deleteVariant(<?php echo (int)$cr['id']; ?>)" class="font-medium text-red-600 hover:underline cursor-pointer">Remove</button>
                 <?php endif; ?>
               </div>
             </div>
@@ -124,22 +148,49 @@ sg_render_app_start([
 
     <!-- Add New Variant Form -->
     <form id="variant-form" class="sg-card p-6 space-y-3.5">
-      <h3 class="text-sm font-semibold">+ Add A/B Creative Variant</h3>
-      <select id="v-format" class="sg-select text-xs"><option value="story_ad">Story Ad</option><option value="interstitial">Interstitial Ad</option></select>
-      <input id="v-headline" type="text" required placeholder="Alternative headline to test..." class="sg-input">
+      <h3 class="text-[14.5px] font-semibold text-ink">Add Creative Variant</h3>
+      <select id="v-format" class="sg-select"><option value="story_ad">Story Ad</option><option value="interstitial">Interstitial Ad</option></select>
+      <input id="v-headline" type="text" required placeholder="Alternative headline..." class="sg-input">
       <textarea id="v-body" rows="2" required placeholder="Alternative ad copy..." class="sg-textarea"></textarea>
-      <input id="v-url" type="url" required value="<?php echo SGDB::e($primary['cta_url'] ?? ''); ?>" placeholder="https://..." class="sg-input">
+      <?php if (!$isJournalObj): ?>
+        <input id="v-url" type="url" required value="<?php echo SGDB::e($primary['cta_url'] ?? ''); ?>" placeholder="https://..." class="sg-input">
+      <?php else: ?>
+        <input id="v-url" type="hidden" value="<?php echo SGDB::e($primary['cta_url'] ?? ''); ?>">
+      <?php endif; ?>
       <input id="v-media" type="url" placeholder="Optional image URL..." class="sg-input">
-      <button type="submit" class="sg-btn sg-btn-blue w-full">Add Variant to Split Test</button>
+      <button type="submit" class="sg-btn sg-btn-primary w-full">Add Variant</button>
     </form>
   </div>
 </div>
 
 <?php
 $primaryId = (int)($primary['id'] ?? 0);
+$countriesJson = json_encode($countriesArr);
 $extraScripts = "<script>
 const CAMP_ID = {$cid};
 const PRIMARY_CR_ID = {$primaryId};
+let editCountryPicker = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+  editCountryPicker = SGPickers.createCountryPicker('#edit-country-picker', {
+    initial: {$countriesJson}
+  });
+});
+
+async function uploadEditMedia(input) {
+  if (!input.files || !input.files[0]) return;
+  document.getElementById('e-up-lbl').innerText = 'Uploading...';
+  const fd = new FormData(); fd.append('file', input.files[0]);
+  const res = await SGAds.api('api/campaigns.php?action=upload_media', { method: 'POST', body: fd });
+  if (res.ok && res.data.url) {
+    document.getElementById('e-media').value = res.data.url;
+    SGAds.toast('Media uploaded', 'success');
+    document.getElementById('e-up-lbl').innerText = 'Change Media';
+  } else {
+    SGAds.toast(res.data.error || 'Upload failed', 'error');
+    document.getElementById('e-up-lbl').innerText = 'Upload Media';
+  }
+}
 
 async function saveEdits(resubmit) {
   const res = await SGAds.api('api/campaigns.php?action=update', {
@@ -153,7 +204,7 @@ async function saveEdits(resubmit) {
       billing_model: document.getElementById('e-model').value,
       bid_amount_usd: Number(document.getElementById('e-bid').value),
       frequency_cap_day: Number(document.getElementById('e-freq').value),
-      countries: document.getElementById('e-countries').value.split(',').map(s=>s.trim()).filter(Boolean),
+      countries: editCountryPicker ? editCountryPicker.getValues() : [],
       headline: document.getElementById('e-headline')?.value.trim() || '',
       body: document.getElementById('e-body')?.value.trim() || '',
       cta_text: document.getElementById('e-cta-t')?.value.trim() || 'Learn More',
@@ -167,7 +218,7 @@ async function saveEdits(resubmit) {
 
 async function duplicateCamp() {
   const res = await SGAds.api('api/campaigns.php?action=duplicate', { method: 'POST', body: { campaign_id: CAMP_ID } });
-  if (res.ok) { SGAds.toast('Duplicated as draft!', 'success'); setTimeout(() => location.href = 'edit-campaign?id=' + res.data.campaign_id, 600); }
+  if (res.ok) { SGAds.toast('Duplicated as draft', 'success'); setTimeout(() => location.href = 'edit-campaign?id=' + res.data.campaign_id, 600); }
   else SGAds.toast(res.data.error || 'Failed', 'error');
 }
 

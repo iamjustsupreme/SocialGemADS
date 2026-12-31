@@ -1,10 +1,11 @@
 /* ============================================================================
- * SocialGem Ads — Refined Swiss Editorial Design System (v3)
- * Stark, calm, hairline-driven layout (Stripe / Linear / Editorial aesthetic)
- * Zero bloated boxes, zero horizontal overflow on mobile.
+ * SocialGem Ads — Seamless Surface Design System (v4)
+ * Blended soft canvas (#F5F5F4), zero harsh border lines slicing the shell,
+ * crisp floating white cards, tactile typography, 100% mobile-safe.
  * ============================================================================ */
 
 :root {
+  --sg-canvas: #F5F5F4;
   --sg-paper: #FAF9F6;
   --sg-white: #FFFFFF;
   --sg-ink: #111111;
@@ -12,8 +13,10 @@
   --sg-muted: #71717A;
   --sg-subtle: #A1A1AA;
   --sg-blue: #007AFF;
-  --sg-line: rgba(17, 17, 17, 0.09);
-  --sg-line-strong: rgba(17, 17, 17, 0.18);
+  --sg-line: rgba(17, 17, 17, 0.06);
+  --sg-line-strong: rgba(17, 17, 17, 0.14);
+  --sg-shadow: 0 1px 2px rgba(17, 17, 17, 0.04), 0 4px 16px rgba(17, 17, 17, 0.025);
+  --sg-shadow-hover: 0 2px 6px rgba(17, 17, 17, 0.06), 0 10px 24px rgba(17, 17, 17, 0.045);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -25,7 +28,7 @@ html, body {
   max-width: 100%;
   overflow-x: hidden;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  background-color: var(--sg-white);
+  background-color: var(--sg-canvas);
   color: var(--sg-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -36,7 +39,7 @@ html, body {
 .font-cursive { font-family: 'Pacifico', cursive; }
 .tnum { font-variant-numeric: tabular-nums; }
 
-/* Signature 20px Architectural Dot Matrix (used sparingly on hero & dark stages) */
+/* Signature 20px Architectural Dot Matrix (Hero & dark stages only) */
 .dot-canvas-light {
   background-image: radial-gradient(circle, rgba(17, 17, 17, 0.8) 1px, transparent 1px);
   background-size: 20px 20px;
@@ -46,50 +49,50 @@ html, body {
   background-size: 20px 20px;
 }
 
-/* Clean Flat Surface (replaces bloated puffy shadows) */
+/* Soft Elevated White Surface (No harsh grid lines) */
 .sg-card {
   background: var(--sg-white);
-  border: 1px solid var(--sg-line);
-  border-radius: 14px;
+  border: none;
+  border-radius: 16px;
+  box-shadow: var(--sg-shadow);
   min-width: 0;
 }
 .sg-card-hover {
-  transition: border-color 0.18s ease;
+  transition: box-shadow 0.18s ease, transform 0.18s ease;
 }
 .sg-card-hover:hover {
-  border-color: var(--sg-line-strong);
+  box-shadow: var(--sg-shadow-hover);
 }
 
-/* Unified Hairline Metric Strip (replaces 4 separate floating boxes) */
+/* Floating Metric Strip (4 seamless elevated cards, zero slicing grid lines) */
 .sg-metric-strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid var(--sg-line);
-  border-radius: 14px;
-  background: var(--sg-white);
-  overflow: hidden;
+  gap: 12px;
+  background: transparent;
+  border: none;
 }
 @media (min-width: 1024px) {
-  .sg-metric-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sg-metric-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
 }
 .sg-metric-cell {
-  padding: 18px 20px;
-  border-right: 1px solid var(--sg-line);
-  border-bottom: 1px solid var(--sg-line);
+  background: var(--sg-white);
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: var(--sg-shadow);
+  border: none;
   min-width: 0;
-}
-.sg-metric-cell:nth-child(2n) { border-right: none; }
-@media (min-width: 1024px) {
-  .sg-metric-cell { border-bottom: none; border-right: 1px solid var(--sg-line); }
-  .sg-metric-cell:nth-child(2n) { border-right: 1px solid var(--sg-line); }
-  .sg-metric-cell:last-child { border-right: none; }
 }
 
 .sg-kpi {
   background: var(--sg-white);
-  border: 1px solid var(--sg-line);
-  border-radius: 12px;
-  padding: 16px 18px;
+  border: none;
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: var(--sg-shadow);
   min-width: 0;
 }
 .sg-kpi-val {
@@ -103,7 +106,7 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
+  padding: 3px 10px;
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 500;
@@ -111,45 +114,49 @@ html, body {
   white-space: nowrap;
 }
 .sg-badge-active, .sg-badge-approved, .sg-badge-completed, .sg-badge-paid {
-  background: #F0FDF4; color: #166534; border: 1px solid #DCFCE7;
+  background: #ECFDF5; color: #047857;
 }
 .sg-badge-pending, .sg-badge-pending_review {
-  background: #FEFCE8; color: #854D0E; border: 1px solid #FEF08A;
+  background: #FEF9C3; color: #854D0E;
 }
 .sg-badge-paused, .sg-badge-draft {
-  background: #F4F4F5; color: #52525B; border: 1px solid #E4E4E7;
+  background: #F4F4F5; color: #52525B;
 }
 .sg-badge-rejected, .sg-badge-suspended, .sg-badge-cancelled {
-  background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA;
+  background: #FEE2E2; color: #B91C1C;
 }
 .sg-badge-changes_requested, .sg-badge-blue {
-  background: #EFF6FF; color: #007AFF; border: 1px solid #DBEAFE;
+  background: #EFF6FF; color: #007AFF;
 }
 
-/* Crisp Inputs (16px on mobile prevents iOS Safari auto-zoom) */
+/* Clean Soft Inputs (16px on mobile prevents iOS Safari auto-zoom) */
 .sg-input, .sg-select, .sg-textarea {
   width: 100%;
   max-width: 100%;
-  background: var(--sg-white);
-  border: 1px solid var(--sg-line-strong);
-  border-radius: 10px;
-  padding: 9px 12px;
+  background: #F7F7F5;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  padding: 10px 13px;
   font-size: 13.5px;
   color: var(--sg-ink);
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 @media (max-width: 640px) {
-  .sg-input, .sg-select, .sg-textarea { font-size: 16px; padding: 10px 12px; }
+  .sg-input, .sg-select, .sg-textarea { font-size: 16px; padding: 11px 13px; }
+}
+.sg-input:hover, .sg-select:hover, .sg-textarea:hover {
+  background: #F1F1EE;
 }
 .sg-input:focus, .sg-select:focus, .sg-textarea:focus {
-  border-color: var(--sg-ink);
-  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.06);
+  background: var(--sg-white);
+  border-color: rgba(17, 17, 17, 0.25);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1);
 }
 .sg-label {
   display: block;
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--sg-ink-2);
   margin-bottom: 6px;
 }
@@ -166,7 +173,7 @@ html, body {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease, transform 0.12s ease;
   border: 1px solid transparent;
   text-decoration: none;
   white-space: nowrap;
@@ -177,11 +184,11 @@ html, body {
 .sg-btn-primary:hover:not(:disabled) { background: #27272A; }
 .sg-btn-blue { background: var(--sg-blue); color: #FFFFFF; }
 .sg-btn-blue:hover:not(:disabled) { background: #0066D6; }
-.sg-btn-outline { background: var(--sg-white); color: var(--sg-ink); border-color: var(--sg-line-strong); }
-.sg-btn-outline:hover:not(:disabled) { background: var(--sg-paper); border-color: var(--sg-ink); }
-.sg-btn-danger { background: var(--sg-white); color: #DC2626; border-color: #FECACA; }
-.sg-btn-danger:hover:not(:disabled) { background: #FEF2F2; }
-.sg-btn-sm { height: 34px; padding: 0 13px; font-size: 12px; }
+.sg-btn-outline { background: var(--sg-white); color: var(--sg-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.06), inset 0 0 0 1px rgba(17,17,17,0.09); }
+.sg-btn-outline:hover:not(:disabled) { background: #FAFAFA; box-shadow: 0 2px 5px rgba(0,0,0,0.08), inset 0 0 0 1px rgba(17,17,17,0.16); }
+.sg-btn-danger { background: #FEF2F2; color: #DC2626; }
+.sg-btn-danger:hover:not(:disabled) { background: #FEE2E2; }
+.sg-btn-sm { height: 34px; padding: 0 14px; font-size: 12.5px; }
 
 /* Animated iOS Toggle Switch */
 .sg-switch {
@@ -205,7 +212,7 @@ html, body {
 .sg-switch input:checked + .sg-switch-slider::before { transform: translateX(18px); }
 .sg-switch input:disabled + .sg-switch-slider { opacity: 0.6; cursor: not-allowed; }
 
-/* Horizontal Scrollable Tab Strip (never wraps awkwardly on mobile) */
+/* Horizontal Scrollable Tab Strip */
 .sg-tab-strip {
   display: flex;
   align-items: center;
@@ -222,13 +229,13 @@ html, body {
 /* Shimmer Skeleton */
 @keyframes sgShimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
 .sg-skeleton {
-  background: linear-gradient(90deg, #F4F4F5 25%, #FAFAFA 50%, #F4F4F5 75%);
+  background: linear-gradient(90deg, #F0F0EE 25%, #F8F8F6 50%, #F0F0EE 75%);
   background-size: 200% 100%;
   animation: sgShimmer 1.3s infinite linear;
   border-radius: 8px;
 }
 
-/* Tactile 3D Hardcover Book (matches SocialGem's real Open Journals aesthetic) */
+/* Tactile 3D Hardcover Book */
 .sg-book-3d { width: 100%; aspect-ratio: 3 / 4; position: relative; }
 .sg-pages-right { position: absolute; right: -3px; top: 4px; bottom: 4px; width: 5px; background: #E8E8ED; border-radius: 0 4px 4px 0; z-index: 1; }
 .sg-pages-bottom { position: absolute; left: 8px; right: -1px; bottom: -3px; height: 5px; background: #D8D8DF; border-radius: 0 0 5px 0; z-index: 1; }
@@ -252,26 +259,24 @@ html, body {
 .sg-js .sg-reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
 .sg-js .sg-reveal.sg-visible { opacity: 1; transform: translateY(0); }
 
-/* Clean Tables */
+/* Clean Tables (Airy, ultra-whisper row separation) */
 .sg-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .sg-table th {
   text-align: left;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--sg-muted);
-  padding: 11px 16px;
-  border-bottom: 1px solid var(--sg-line);
+  padding: 12px 18px;
   white-space: nowrap;
-  background: var(--sg-paper);
+  background: transparent;
 }
 .sg-table td {
-  padding: 13px 16px;
+  padding: 13px 18px;
   font-size: 13px;
-  border-bottom: 1px solid rgba(17, 17, 17, 0.05);
+  border-top: 1px solid rgba(17, 17, 17, 0.045);
   vertical-align: middle;
 }
-.sg-table tbody tr:last-child td { border-bottom: none; }
-.sg-table tbody tr:hover td { background: rgba(250, 249, 246, 0.65); }
+.sg-table tbody tr:hover td { background: rgba(245, 245, 244, 0.65); }
 
 /* Toasts */
 #sg-toast-root {

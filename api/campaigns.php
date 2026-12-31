@@ -88,6 +88,28 @@ if ($action === 'list') {
     SGDB::jsonResponse(['success' => true, 'campaigns' => $rows]);
 }
 
+// Search Open Journals (for Follow Journal objective)
+if ($action === 'search_journals') {
+    $q = trim((string)($_GET['q'] ?? ''));
+    $ownerUid = $conn->real_escape_string((string)$account['user_socialgem_id']);
+    $where = "f.is_open = 1";
+    if ($q !== '') {
+        $like = '%' . $conn->real_escape_string($q) . '%';
+        $where .= " AND (f.name LIKE '$like' OR f.username LIKE '$like')";
+    }
+    $res = @$conn->query("
+        SELECT f.id, f.name, f.username, f.color, f.cover_image, f.description,
+               (f.user_socialgem_id = '$ownerUid') AS is_mine,
+               (SELECT COUNT(*) FROM folder_followers ff WHERE ff.folder_id = f.id AND ff.status = 'active') AS follower_count
+        FROM folders f
+        WHERE $where
+        ORDER BY is_mine DESC, follower_count DESC, f.id DESC
+        LIMIT 25
+    ");
+    $rows = $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
+    SGDB::jsonResponse(['success' => true, 'journals' => $rows]);
+}
+
 // Get Single Campaign Full Detail
 if ($action === 'get') {
     $cid = (int)($_GET['id'] ?? 0);
@@ -157,8 +179,17 @@ if ($action === 'create' && $method === 'POST') {
     $radiusKm    = isset($input['radius_km']) && $input['radius_km'] !== '' ? max(5, min(2000, (int)$input['radius_km'])) : null;
     $semanticPrompt = trim((string)($input['semantic_prompt'] ?? ''));
 
-    // Creative — Only two formats: story_ad and interstitial
-    $format      = ($input['format'] ?? 'story_ad') === 'interstitial' ? 'interstitial' : 'story_ad';
+    // Creative — Supports selecting Story Ad, Interstitial, or BOTH (default)
+    $rawFormats = isset($input['formats']) && is_array($input['formats'])
+        ? $input['formats']
+        : [($input['format'] ?? 'story_ad')];
+    $formats = array_values(array_unique(array_intersect(
+        ['story_ad', 'interstitial'],
+        array_map('strtolower', array_map('trim', $rawFormats))
+    )));
+    if (empty($formats)) {
+        $formats = ['story_ad', 'interstitial'];
+    }
     $headline    = trim((string)($input['headline'] ?? ''));
     $body        = trim((string)($input['body'] ?? ''));
     $ctaText     = trim((string)($input['cta_text'] ?? 'Learn More'));
@@ -166,21 +197,49 @@ if ($action === 'create' && $method === 'POST') {
     $mediaUrl    = trim((string)($input['media_url'] ?? ''));
     $mediaType   = in_array($input['media_type'] ?? '', ['none','image','video'], true) ? $input['media_type'] : ($mediaUrl !== '' ? 'image' : 'none');
     $brandName   = trim((string)($input['brand_name'] ?? ($account['business_name'] ?: $account['display_name'] ?: 'Sponsor')));
-    $brandHandle = ltrim(trim((string)($input['brand_handle'] ?? ($account['username'] ?: 'sponsor'))), '@');
+    $brandHandle = '';
     $brandColor  = preg_match('/^#[0-9a-fA-F]{6}$/', (string)($input['brand_color'] ?? '')) ? $input['brand_color'] : '#007AFF';
     $brandAvatar = trim((string)($input['brand_avatar'] ?? ($account['avatar_url'] ?: 'https://socialgem.org/logo.jpg')));
     $promotedFolderId = !empty($input['promoted_folder_id']) ? (int)$input['promoted_folder_id'] : null;
     $moodTag     = trim((string)($input['mood_tag'] ?? ''));
     $musicTrackId = preg_replace('/[^a-zA-Z0-9_-]/', '', trim((string)($input['music_track_id'] ?? '')));
 
+    // When objective is Follow Journal, use the selected Open Journal's details & skip URL requirement
+    if ($objective === 'journal_follows') {
+        if (!$promotedFolderId) {
+            SGDB::jsonResponse(['success' => false, 'error' => 'Please select an Open Journal to promote.'], 422);
+        }
+        $jStmt = $conn->prepare("SELECT id, name, username, color, cover_image, description FROM folders WHERE id = ? AND is_open = 1 LIMIT 1");
+        $jStmt->bind_param('i', $promotedFolderId);
+        $jStmt->execute();
+        $jRow = $jStmt->get_result()->fetch_assoc();
+        $jStmt->close();
+        if (!$jRow) {
+            SGDB::jsonResponse(['success' => false, 'error' => 'Selected Open Journal was not found.'], 422);
+        }
+        $brandName   = $jRow['name'] ?: $brandName;
+        $brandHandle = ltrim(trim((string)($jRow['username'] ?: preg_replace('/[^a-z0-9_]+/i', '', strtolower($brandName)))), '@');
+        if (!empty($jRow['color']) && preg_match('/^#[0-9a-fA-F]{6}$/', $jRow['color'])) {
+            $brandColor = $jRow['color'];
+        }
+        if ($mediaUrl === '' && !empty($jRow['cover_image'])) {
+            $mediaUrl = $jRow['cover_image'];
+            $mediaType = 'image';
+        }
+        $ctaText = 'Follow Journal';
+        $ctaUrl  = 'https://socialgem.net/journal/' . $promotedFolderId;
+    }
+
     // Validate
     if ($campName === '' || $headline === '' || $body === '') {
-        SGDB::jsonResponse(['success' => false, 'error' => 'Campaign name, headline, and story copy are required.'], 422);
+        SGDB::jsonResponse(['success' => false, 'error' => 'Campaign name, headline, and ad copy are required.'], 422);
     }
-    if ($ctaUrl === '' || !filter_var($ctaUrl, FILTER_VALIDATE_URL)) {
+    if ($objective !== 'journal_follows' && ($ctaUrl === '' || !filter_var($ctaUrl, FILTER_VALIDATE_URL))) {
         SGDB::jsonResponse(['success' => false, 'error' => 'Enter a valid destination URL starting with https://'], 422);
     }
-    $displayUrl = parse_url($ctaUrl, PHP_URL_HOST) ?: 'socialgem.net';
+    $displayUrl = $objective === 'journal_follows'
+        ? ('socialgem.net/@' . ($brandHandle ?: 'journal'))
+        : (parse_url($ctaUrl, PHP_URL_HOST) ?: 'socialgem.net');
 
     // Generate 768-dim targeting + creative embeddings (Gemini API or interest centroid fallback)
     $targetingVec = VectorMatcher::embedText($semanticPrompt, $interestIds);
@@ -259,6 +318,7 @@ if ($action === 'create' && $method === 'POST') {
         $adSetId = (int)$sStmt->insert_id;
         $sStmt->close();
 
+        $creativeIds = [];
         $crStmt = $conn->prepare("
             INSERT INTO ad_creatives
             (ad_set_id, campaign_id, account_id, format, headline, body, cta_text, cta_url, display_url,
@@ -266,15 +326,18 @@ if ($action === 'create' && $method === 'POST') {
              mood_tag, music_track_id, creative_embedding, status, review_status)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)
         ");
-        $crStmt->bind_param(
-            'iiissssssssssssissss',
-            $adSetId, $campaignId, $accountId, $format, $headline, $body, $ctaText, $ctaUrl, $displayUrl,
-            $mediaUrl, $mediaType, $brandName, $brandHandle, $brandAvatar, $brandColor, $promotedFolderId,
-            $moodTag, $musicTrackId, $creativeEmbJson, $reviewStatus
-        );
-        $crStmt->execute();
-        $creativeId = (int)$crStmt->insert_id;
+        foreach ($formats as $fmt) {
+            $crStmt->bind_param(
+                'iiissssssssssssissss',
+                $adSetId, $campaignId, $accountId, $fmt, $headline, $body, $ctaText, $ctaUrl, $displayUrl,
+                $mediaUrl, $mediaType, $brandName, $brandHandle, $brandAvatar, $brandColor, $promotedFolderId,
+                $moodTag, $musicTrackId, $creativeEmbJson, $reviewStatus
+            );
+            $crStmt->execute();
+            $creativeIds[] = (int)$crStmt->insert_id;
+        }
         $crStmt->close();
+        $creativeId = $creativeIds[0] ?? 0;
 
         // Notify advertiser
         $nTitle = $saveDraft ? 'Campaign saved as draft' : ($autoApprove ? 'Campaign is now live' : 'Campaign submitted for review');

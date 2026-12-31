@@ -12,15 +12,6 @@ $interests = [];
 $ir = @$conn->query("SELECT id, title, icon, category FROM interests ORDER BY display_order ASC, id ASC");
 if ($ir) $interests = $ir->fetch_all(MYSQLI_ASSOC);
 
-$myFolders = [];
-$fStmt = @$conn->prepare("SELECT id, name, username, color FROM folders WHERE user_socialgem_id = ? AND is_open = 1 ORDER BY id DESC");
-if ($fStmt) {
-    $fStmt->bind_param('s', $uid);
-    $fStmt->execute();
-    $myFolders = $fStmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $fStmt->close();
-}
-
 $minDaily = (float)SGDB::setting('min_daily_budget_usd', 5.0);
 $minCpc = (float)SGDB::setting('min_cpc_usd', 0.08);
 $minCpm = (float)SGDB::setting('min_cpm_usd', 1.20);
@@ -30,33 +21,23 @@ $storyEnabled = SGDB::setting('story_ad_format_enabled', '1') === '1';
 $intEnabled = SGDB::setting('interstitial_format_enabled', '1') === '1';
 
 sg_render_app_start([
-    'title'    => 'Create Campaign',
+    'title'    => 'New Campaign',
     'active'   => 'create',
     'account'  => $account,
     'is_admin' => $isAdmin,
 ]);
 ?>
 
-<!-- Step Progress Indicator -->
-<div class="sg-tab-strip mb-6">
-  <span class="px-3.5 py-1.5 rounded-full bg-ink text-white text-[11px] font-semibold">01 Goal &amp; Placements</span>
-  <span class="text-stone-300">&rarr;</span>
-  <span class="px-3.5 py-1.5 rounded-full bg-white border border-ink/15 text-stone-600 text-[11px] font-semibold">02 Interests &amp; Audience</span>
-  <span class="text-stone-300">&rarr;</span>
-  <span class="px-3.5 py-1.5 rounded-full bg-white border border-ink/15 text-stone-600 text-[11px] font-semibold">03 Story / Interstitial</span>
-  <span class="text-stone-300">&rarr;</span>
-  <span class="px-3.5 py-1.5 rounded-full bg-white border border-ink/15 text-stone-600 text-[11px] font-semibold">04 Budget &amp; Bid</span>
-</div>
+<form id="campaign-form" class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
 
-<form id="campaign-form" class="grid grid-cols-1 xl:grid-cols-12 gap-7 items-start">
+  <!-- LEFT: Campaign Builder -->
+  <div class="xl:col-span-7 space-y-5">
 
-  <div class="xl:col-span-7 space-y-6">
-
-    <!-- Step 1: Objective & Placements -->
-    <section class="sg-card p-6 space-y-5">
-      <div class="border-b border-ink/10 pb-3.5">
-        <span class="text-[10px] font-mono uppercase tracking-[0.22em] text-brand-blue">Step 01</span>
-        <h2 class="text-lg font-semibold text-ink">Campaign Goal &amp; Placements</h2>
+    <!-- 1. Goal & Placements -->
+    <section class="sg-card p-6 sm:p-7 space-y-5">
+      <div>
+        <div class="text-[11.5px] font-medium text-brand-blue">Step 1 of 4</div>
+        <h2 class="text-[17px] font-semibold text-ink mt-0.5">Goal &amp; Placements</h2>
       </div>
 
       <div>
@@ -65,148 +46,159 @@ sg_render_app_start([
       </div>
 
       <div>
-        <label class="sg-label">Campaign Objective</label>
+        <label class="sg-label">Objective</label>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <?php
           $objectives = [
-              ['traffic',         'link-outline',  'Traffic',         'Drive website clicks'],
-              ['awareness',       'eye-outline',   'Awareness',       'Reach more readers'],
-              ['journal_follows', 'book-outline',  'Follows',         'Grow your journal'],
-              ['engagement',      'heart-outline', 'Engagement',      'Reads & shares'],
+              ['traffic',         'link-outline',  'Traffic',        'Website clicks'],
+              ['awareness',       'eye-outline',   'Awareness',      'Reach readers'],
+              ['journal_follows', 'book-outline',  'Follow Journal', 'Grow followers'],
+              ['engagement',      'heart-outline', 'Engagement',     'Reads & shares'],
           ];
           foreach ($objectives as $idx => $obj): ?>
             <label class="cursor-pointer">
               <input type="radio" name="objective" value="<?php echo $obj[0]; ?>" class="peer sr-only" <?php echo $idx === 0 ? 'checked' : ''; ?> onchange="onObjectiveChange(this.value)">
-              <div class="p-3.5 rounded-2xl border border-ink/15 bg-paper peer-checked:bg-ink peer-checked:text-white peer-checked:border-ink transition-all h-full">
-                <ion-icon name="<?php echo $obj[1]; ?>" class="text-[18px] mb-1"></ion-icon>
-                <div class="text-xs font-semibold"><?php echo $obj[2]; ?></div>
-                <div class="text-[10.5px] opacity-70 mt-0.5"><?php echo $obj[3]; ?></div>
+              <div class="p-3.5 rounded-xl bg-[#F7F7F5] peer-checked:bg-ink peer-checked:text-white transition-all h-full">
+                <ion-icon name="<?php echo $obj[1]; ?>" class="text-[18px] mb-1.5"></ion-icon>
+                <div class="text-[13px] font-semibold leading-tight"><?php echo $obj[2]; ?></div>
+                <div class="text-[11px] opacity-70 mt-0.5"><?php echo $obj[3]; ?></div>
               </div>
             </label>
           <?php endforeach; ?>
         </div>
       </div>
 
-      <div>
-        <label class="sg-label">Where Your Ad Runs</label>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <!-- Tidings LOCKED ON -->
-          <div class="p-3.5 rounded-2xl border-2 border-ink bg-ink text-white flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold">Tidings</span>
-              <ion-icon name="lock-closed" class="text-[14px] opacity-80"></ion-icon>
+      <!-- Journal Picker (Shown ONLY when objective === journal_follows) -->
+      <div id="journal-picker-section" class="hidden p-4 rounded-xl bg-[#F7F7F5] space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <label class="sg-label mb-0">Select Open Journal to Promote</label>
+          <span class="text-[11px] text-zinc-400">Journal details auto-fill your ad</span>
+        </div>
+        <div class="relative">
+          <ion-icon name="search-outline" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-[15px] pointer-events-none"></ion-icon>
+          <input id="journal-search" type="text" placeholder="Search your journals or any Open Journal..." oninput="searchJournals(this.value)" onfocus="searchJournals(this.value)" class="sg-input pl-9 bg-white">
+        </div>
+        <div id="journal-results" class="hidden bg-white rounded-xl shadow-md max-h-52 overflow-y-auto py-1"></div>
+        <div id="selected-journal-card" class="hidden p-3.5 rounded-xl bg-white flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="sj-color" class="w-9 h-9 rounded-lg flex items-center justify-center text-white font-serif font-bold text-sm flex-shrink-0">J</div>
+            <div class="min-w-0">
+              <div id="sj-name" class="text-[13.5px] font-semibold text-ink truncate"></div>
+              <div id="sj-meta" class="text-[11.5px] text-zinc-500 truncate"></div>
             </div>
-            <div class="text-[10.5px] opacity-75 mt-1">Always included</div>
-            <input type="hidden" name="placements_locked" value="tidings">
+          </div>
+          <button type="button" onclick="clearSelectedJournal()" class="text-[12px] text-zinc-400 hover:text-red-600 cursor-pointer">Change</button>
+        </div>
+        <input type="hidden" id="f-promoted-folder-id" value="">
+      </div>
+
+      <div>
+        <label class="sg-label">Placements</label>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="p-3.5 rounded-xl bg-ink text-white flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-[13px] font-semibold">Tidings</span>
+              <ion-icon name="lock-closed" class="text-[13px] opacity-75"></ion-icon>
+            </div>
+            <div class="text-[11px] opacity-70 mt-1">Web &amp; email digest</div>
           </div>
 
           <label class="<?php echo $appEnabled ? 'cursor-pointer' : 'opacity-50 pointer-events-none'; ?>">
             <input type="checkbox" name="placements" value="socialgem_app" <?php echo $appEnabled ? 'checked' : ''; ?> onchange="runEstimate()" class="peer sr-only">
-            <div class="p-3.5 rounded-2xl border border-ink/15 bg-paper peer-checked:border-brand-blue peer-checked:bg-blue-50 transition-all">
-              <div class="text-xs font-semibold text-ink">SocialGem App</div>
-              <div class="text-[10.5px] text-stone-500 mt-1">Inside the reader feed</div>
+            <div class="p-3.5 rounded-xl bg-[#F7F7F5] peer-checked:bg-blue-50 peer-checked:ring-1 peer-checked:ring-brand-blue/40 transition-all">
+              <div class="text-[13px] font-semibold text-ink">SocialGem App</div>
+              <div class="text-[11px] text-zinc-500 mt-1">In-app reader feed</div>
             </div>
           </label>
 
           <label class="<?php echo $pubEnabled ? 'cursor-pointer' : 'opacity-50 pointer-events-none'; ?>">
             <input type="checkbox" name="placements" value="publisher_network" <?php echo $pubEnabled ? 'checked' : ''; ?> onchange="runEstimate()" class="peer sr-only">
-            <div class="p-3.5 rounded-2xl border border-ink/15 bg-paper peer-checked:border-brand-blue peer-checked:bg-blue-50 transition-all">
-              <div class="text-xs font-semibold text-ink">Publisher Network</div>
-              <div class="text-[10.5px] text-stone-500 mt-1">Approved partner sites</div>
+            <div class="p-3.5 rounded-xl bg-[#F7F7F5] peer-checked:bg-blue-50 peer-checked:ring-1 peer-checked:ring-brand-blue/40 transition-all">
+              <div class="text-[13px] font-semibold text-ink">Partner Websites</div>
+              <div class="text-[11px] text-zinc-500 mt-1">Vetted publisher sites</div>
             </div>
           </label>
         </div>
       </div>
     </section>
 
-    <!-- Step 2: Audience Targeting (Clean, zero tech jargon) -->
-    <section class="sg-card p-6 space-y-5">
-      <div class="border-b border-ink/10 pb-3.5">
-        <span class="text-[10px] font-mono uppercase tracking-[0.22em] text-brand-blue">Step 02</span>
-        <h2 class="text-lg font-semibold text-ink">Audience &amp; Interests</h2>
+    <!-- 2. Audience (Meta-Ads-style Searchable Interests + Searchable Countries + Ideal Audience) -->
+    <section class="sg-card p-6 sm:p-7 space-y-5">
+      <div>
+        <div class="text-[11.5px] font-medium text-brand-blue">Step 2 of 4</div>
+        <h2 class="text-[17px] font-semibold text-ink mt-0.5">Audience</h2>
       </div>
 
       <div>
         <label class="sg-label">Reader Interests</label>
-        <div class="flex flex-wrap gap-2">
-          <?php foreach ($interests as $i): ?>
-            <button type="button" data-id="<?php echo (int)$i['id']; ?>" onclick="toggleInterest(this)"
-              class="int-chip px-3.5 py-2 rounded-full text-xs font-medium border border-ink/15 bg-paper hover:border-ink transition-all cursor-pointer">
-              <?php echo SGDB::e($i['icon'] . ' ' . $i['title']); ?>
-            </button>
-          <?php endforeach; ?>
-        </div>
+        <div id="interest-picker-root"></div>
       </div>
 
       <div>
         <label class="sg-label" for="f-semantic">Describe Your Ideal Audience</label>
-        <textarea id="f-semantic" rows="2" oninput="debouncedEstimate()" placeholder="e.g., busy professionals, founders, creatives, and avid readers interested in design and personal growth..." class="sg-textarea"></textarea>
-        <p class="text-[11px] text-stone-500 mt-1">Our smart matching places your ad alongside the most relevant stories and partner pages.</p>
+        <textarea id="f-semantic" rows="2" oninput="debouncedEstimate()" placeholder="e.g., founders, creatives, and daily readers interested in design, startups, and personal growth..." class="sg-textarea"></textarea>
+        <p class="text-[11.5px] text-zinc-400 mt-1.5">We match your campaign to the most relevant stories and partner pages automatically.</p>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="sg-label" for="f-moods">Reader Moods (comma-separated)</label>
-          <input id="f-moods" type="text" oninput="debouncedEstimate()" placeholder="inspired, focused, grateful" class="sg-input">
+          <label class="sg-label">Target Locations</label>
+          <div id="country-picker-root"></div>
         </div>
         <div>
-          <label class="sg-label" for="f-countries">Target Countries (ISO codes)</label>
-          <input id="f-countries" type="text" placeholder="NG, US, GB, CA" class="sg-input">
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="sg-label" for="f-mode">Audience Reach</label>
+          <label class="sg-label" for="f-mode">Audience Expansion</label>
           <select id="f-mode" onchange="runEstimate()" class="sg-select">
-            <option value="targeted">Focused (Best Relevance)</option>
+            <option value="targeted">Focused (Highest Relevance)</option>
             <option value="lookalike">Expanded Reach (+45%)</option>
             <option value="broad">Broad Network</option>
           </select>
         </div>
-        <div>
-          <label class="sg-label" for="f-listening">Topics &amp; Activities</label>
-          <input id="f-listening" type="text" oninput="debouncedEstimate()" placeholder="music, travel, business, books" class="sg-input">
-        </div>
       </div>
     </section>
 
-    <!-- Step 3: Ad Creative (ONLY Story Ad & Interstitial) -->
-    <section class="sg-card p-6 space-y-5">
-      <div class="border-b border-ink/10 pb-3.5">
-        <span class="text-[10px] font-mono uppercase tracking-[0.22em] text-brand-blue">Step 03</span>
-        <h2 class="text-lg font-semibold text-ink">Ad Creative</h2>
+    <!-- 3. Ad Creative (Both Story Ad & Interstitial selected by default, clean fields) -->
+    <section class="sg-card p-6 sm:p-7 space-y-5">
+      <div>
+        <div class="text-[11.5px] font-medium text-brand-blue">Step 3 of 4</div>
+        <h2 class="text-[17px] font-semibold text-ink mt-0.5">Ad Creative</h2>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label class="<?php echo $storyEnabled ? 'cursor-pointer' : 'opacity-50 pointer-events-none'; ?>">
-          <input type="radio" name="format" value="story_ad" <?php echo $storyEnabled ? 'checked' : ''; ?> onchange="updatePreview()" class="peer sr-only">
-          <div class="p-4 rounded-2xl border border-ink/15 bg-paper peer-checked:bg-ink peer-checked:text-white peer-checked:border-ink transition-all">
-            <div class="text-sm font-semibold">Story Ad</div>
-            <div class="text-[11px] opacity-75 mt-0.5">Native editorial card inside feeds &amp; articles</div>
-          </div>
-        </label>
-        <label class="<?php echo $intEnabled ? 'cursor-pointer' : 'opacity-50 pointer-events-none'; ?>">
-          <input type="radio" name="format" value="interstitial" onchange="updatePreview()" class="peer sr-only">
-          <div class="p-4 rounded-2xl border border-ink/15 bg-paper peer-checked:bg-ink peer-checked:text-white peer-checked:border-ink transition-all">
-            <div class="text-sm font-semibold">Interstitial Ad</div>
-            <div class="text-[11px] opacity-75 mt-0.5">High-impact overlay after page load</div>
-          </div>
-        </label>
+      <div>
+        <label class="sg-label">Ad Formats <span class="font-normal text-zinc-400">(both selected by default for maximum reach)</span></label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <label class="<?php echo $storyEnabled ? 'cursor-pointer' : 'opacity-50 pointer-events-none'; ?>">
+            <input type="checkbox" name="formats" value="story_ad" <?php echo $storyEnabled ? 'checked' : ''; ?> onchange="onFormatsChange()" class="peer sr-only">
+            <div class="p-4 rounded-xl bg-[#F7F7F5] peer-checked:bg-ink peer-checked:text-white transition-all flex items-start justify-between gap-2">
+              <div>
+                <div class="text-[13.5px] font-semibold">Story Ad</div>
+                <div class="text-[11.5px] opacity-75 mt-0.5">Native card inside feeds &amp; articles</div>
+              </div>
+              <ion-icon name="checkmark-circle" class="text-[18px] opacity-80 flex-shrink-0"></ion-icon>
+            </div>
+          </label>
+
+          <label class="<?php echo $intEnabled ? 'cursor-pointer' : 'opacity-50 pointer-events-none'; ?>">
+            <input type="checkbox" name="formats" value="interstitial" <?php echo $intEnabled ? 'checked' : ''; ?> onchange="onFormatsChange()" class="peer sr-only">
+            <div class="p-4 rounded-xl bg-[#F7F7F5] peer-checked:bg-ink peer-checked:text-white transition-all flex items-start justify-between gap-2">
+              <div>
+                <div class="text-[13.5px] font-semibold">Interstitial Ad</div>
+                <div class="text-[11.5px] opacity-75 mt-0.5">Full-focus overlay after page load</div>
+              </div>
+              <ion-icon name="checkmark-circle" class="text-[18px] opacity-80 flex-shrink-0"></ion-icon>
+            </div>
+          </label>
+        </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div>
-          <label class="sg-label" for="f-brand">Brand Name</label>
+      <!-- Brand & Color (hidden when promoting a Journal since journal details are used automatically) -->
+      <div id="brand-fields-row" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="sm:col-span-2">
+          <label class="sg-label" for="f-brand">Brand / Advertiser Name</label>
           <input id="f-brand" type="text" required value="<?php echo SGDB::e($account['business_name'] ?: $account['display_name']); ?>" oninput="updatePreview()" class="sg-input">
         </div>
         <div>
-          <label class="sg-label" for="f-handle">Handle</label>
-          <input id="f-handle" type="text" value="<?php echo SGDB::e($account['username'] ?: 'brand'); ?>" oninput="updatePreview()" class="sg-input">
-        </div>
-        <div>
           <label class="sg-label" for="f-color">Accent Color</label>
-          <input id="f-color" type="color" value="#007AFF" oninput="updatePreview()" class="sg-input h-[44px] p-1 cursor-pointer">
+          <input id="f-color" type="color" value="#007AFF" oninput="updatePreview()" class="sg-input h-[42px] p-1 cursor-pointer">
         </div>
       </div>
 
@@ -217,30 +209,30 @@ sg_render_app_start([
 
       <div>
         <label class="sg-label" for="f-body">Ad Copy</label>
-        <textarea id="f-body" rows="3" required placeholder="Share your story clearly and concisely..." oninput="updatePreview()" class="sg-textarea"></textarea>
+        <textarea id="f-body" rows="3" required placeholder="Share your message clearly and concisely..." oninput="updatePreview()" class="sg-textarea"></textarea>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <!-- CTA & Destination URL (Hidden automatically when objective === journal_follows) -->
+      <div id="cta-url-row" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <label class="sg-label" for="f-cta-text">Call to Action</label>
           <select id="f-cta-text" onchange="updatePreview()" class="sg-select">
             <option>Learn More</option>
             <option>Visit Site</option>
             <option>Read Story</option>
-            <option>Follow Journal</option>
             <option>Shop Now</option>
             <option>Get Started</option>
           </select>
         </div>
         <div class="sm:col-span-2">
           <label class="sg-label" for="f-cta-url">Destination URL</label>
-          <input id="f-cta-url" type="url" required placeholder="https://..." oninput="updatePreview()" class="sg-input">
+          <input id="f-cta-url" type="url" required placeholder="https://yourwebsite.com" oninput="updatePreview()" class="sg-input">
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
         <div>
-          <label class="sg-label" for="f-media-url">Image URL (Optional)</label>
+          <label class="sg-label" for="f-media-url">Media URL (Optional)</label>
           <input id="f-media-url" type="url" placeholder="https://..." oninput="updatePreview()" class="sg-input">
         </div>
         <label class="sg-btn sg-btn-outline w-full cursor-pointer">
@@ -251,11 +243,11 @@ sg_render_app_start([
       </div>
     </section>
 
-    <!-- Step 4: Budget & Bidding (CPC & CPM ONLY — CPA REMOVED) -->
-    <section class="sg-card p-6 space-y-5">
-      <div class="border-b border-ink/10 pb-3.5">
-        <span class="text-[10px] font-mono uppercase tracking-[0.22em] text-brand-blue">Step 04</span>
-        <h2 class="text-lg font-semibold text-ink">Budget &amp; Bidding</h2>
+    <!-- 4. Budget & Bidding (CPC & CPM only) -->
+    <section class="sg-card p-6 sm:p-7 space-y-5">
+      <div>
+        <div class="text-[11.5px] font-medium text-brand-blue">Step 4 of 4</div>
+        <h2 class="text-[17px] font-semibold text-ink mt-0.5">Budget &amp; Bidding</h2>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -267,7 +259,7 @@ sg_render_app_start([
           </select>
         </div>
         <div>
-          <label class="sg-label" for="f-daily-budget">Daily Budget (USD eq.)</label>
+          <label class="sg-label" for="f-daily-budget">Budget (USD eq.)</label>
           <input id="f-daily-budget" type="number" step="0.5" min="<?php echo $minDaily; ?>" value="20" oninput="debouncedEstimate()" class="sg-input">
         </div>
         <div>
@@ -290,58 +282,66 @@ sg_render_app_start([
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-ink/10">
+      <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2">
         <button type="button" onclick="submitCampaign(true)" class="sg-btn sg-btn-outline">Save Draft</button>
-        <button type="submit" id="btn-submit" class="sg-btn sg-btn-primary px-8">Submit for Review</button>
+        <button type="submit" id="btn-submit" class="sg-btn sg-btn-primary px-7">Submit for Review</button>
       </div>
     </section>
   </div>
 
   <!-- RIGHT: Sticky Estimator & Live Ad Preview -->
-  <div class="xl:col-span-5 space-y-6 xl:sticky xl:top-[92px]">
-    <div class="bg-ink text-white rounded-[24px] p-6 relative overflow-hidden">
+  <div class="xl:col-span-5 space-y-5 xl:sticky xl:top-[84px]">
+    <!-- Live Reach Card -->
+    <div class="bg-ink text-white rounded-2xl p-6 relative overflow-hidden">
       <div class="pointer-events-none absolute inset-0 dot-canvas-dark opacity-[0.07]"></div>
       <div class="relative z-10 space-y-4">
-        <div class="flex items-center justify-between">
-          <span class="text-[10.5px] font-mono uppercase tracking-[0.22em] text-neutral-400">Estimated Reach</span>
-          <span id="est-health" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-blue/25 text-blue-300 border border-blue-400/30">Balanced</span>
+        <div class="flex items-center justify-between text-[12px]">
+          <span class="text-zinc-400">Estimated Reach</span>
+          <span id="est-health" class="text-blue-400 font-medium">Balanced</span>
         </div>
         <div class="flex items-baseline gap-2">
-          <span id="est-reach" class="text-5xl font-light tracking-tight">—</span>
-          <span class="text-xs text-neutral-400">readers</span>
+          <span id="est-reach" class="text-5xl font-light tracking-tight tnum">&mdash;</span>
+          <span class="text-[12.5px] text-zinc-400">readers</span>
         </div>
-        <div class="grid grid-cols-2 gap-3 pt-4 border-t border-white/10 text-xs">
-          <div><div class="text-neutral-400 text-[10px] uppercase font-mono">Est. Daily Views</div><div id="est-impr" class="text-base font-semibold mt-0.5">—</div></div>
-          <div><div class="text-neutral-400 text-[10px] uppercase font-mono">Est. Daily Clicks</div><div id="est-clicks" class="text-base font-semibold mt-0.5 text-blue-400">—</div></div>
-          <div><div class="text-neutral-400 text-[10px] uppercase font-mono">Suggested CPC</div><div id="est-cpc" class="text-xs font-medium mt-0.5">—</div></div>
-          <div><div class="text-neutral-400 text-[10px] uppercase font-mono">Suggested CPM</div><div id="est-cpm" class="text-xs font-medium mt-0.5">—</div></div>
+        <div class="grid grid-cols-2 gap-4 pt-4 border-t border-white/10 text-[12.5px] tnum">
+          <div><div class="text-zinc-400 text-[11px]">Est. Daily Views</div><div id="est-impr" class="text-[16px] font-medium mt-0.5">&mdash;</div></div>
+          <div><div class="text-zinc-400 text-[11px]">Est. Daily Clicks</div><div id="est-clicks" class="text-[16px] font-medium mt-0.5 text-blue-400">&mdash;</div></div>
+          <div><div class="text-zinc-400 text-[11px]">Suggested CPC</div><div id="est-cpc" class="text-[13px] font-medium mt-0.5">&mdash;</div></div>
+          <div><div class="text-zinc-400 text-[11px]">Suggested CPM</div><div id="est-cpm" class="text-[13px] font-medium mt-0.5">&mdash;</div></div>
         </div>
       </div>
     </div>
 
-    <div class="space-y-2">
-      <div class="flex items-center justify-between px-1">
-        <span class="text-[10.5px] font-mono uppercase tracking-[0.2em] text-stone-500">Live Preview</span>
-        <span id="prev-format-badge" class="sg-badge sg-badge-blue">Story Ad</span>
+    <!-- Live Format Preview with Story Ad / Interstitial Switcher -->
+    <div class="sg-card p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[12.5px] font-semibold text-ink">Live Preview</span>
+        <div class="flex items-center gap-1 bg-[#F5F5F4] p-1 rounded-full text-[11.5px]">
+          <button type="button" id="pv-btn-story" onclick="setPreviewMode('story_ad')" class="px-3 py-1 rounded-full bg-white text-ink font-medium shadow-xs cursor-pointer">Story Ad</button>
+          <button type="button" id="pv-btn-int" onclick="setPreviewMode('interstitial')" class="px-3 py-1 rounded-full text-zinc-500 font-medium cursor-pointer">Interstitial</button>
+        </div>
       </div>
-      <div id="prev-frame" class="transition-all duration-200 rounded-[24px]">
-        <article id="prev-card" class="bg-white rounded-[22px] p-5 border border-ink/15 shadow-sm relative">
-          <button type="button" id="prev-int-close" class="hidden absolute top-3.5 right-3.5 w-7 h-7 rounded-full bg-paper border border-ink/15 text-stone-500 items-center justify-center text-base leading-none">&times;</button>
-          <div class="flex items-center gap-3 pb-3.5 mb-3.5 border-b border-ink/[0.08]">
+
+      <div id="prev-frame" class="transition-all duration-200 rounded-2xl">
+        <article id="prev-card" class="bg-white rounded-2xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.05] relative">
+          <button type="button" id="prev-int-close" class="hidden absolute top-3.5 right-3.5 w-7 h-7 rounded-full bg-[#F5F5F4] text-zinc-500 items-center justify-center text-base leading-none">&times;</button>
+          <div class="flex items-center gap-3 pb-3.5 mb-3.5 border-b border-black/[0.05]">
             <div class="sg-mini-book"><div class="p-right"></div><div class="p-cover" id="prev-book" style="background:#007AFF;">B</div></div>
             <div class="min-w-0 pr-6">
-              <div id="prev-brand" class="text-[13px] font-semibold text-ink truncate">Your Brand</div>
-              <div class="text-[11px] font-mono text-stone-500 truncate"><span id="prev-handle">@brand</span> &bull; <span class="text-brand-blue font-semibold">Sponsored</span></div>
+              <div id="prev-brand" class="text-[13.5px] font-semibold text-ink truncate">Your Brand</div>
+              <div class="text-[11.5px] text-zinc-500 truncate">
+                <span id="prev-handle-wrap" class="hidden"><span id="prev-handle"></span> &middot; </span><span class="text-brand-blue font-medium">Sponsored</span>
+              </div>
             </div>
           </div>
-          <h3 id="prev-headline" class="font-serif text-[19px] font-bold text-ink leading-snug mb-2">Write a headline readers want to tap</h3>
-          <div id="prev-media-wrap" class="hidden w-full h-[170px] rounded-2xl overflow-hidden bg-stone-100 mb-3">
+          <h3 id="prev-headline" class="font-serif text-[19px] font-semibold text-ink leading-snug mb-2">Write a headline readers want to tap</h3>
+          <div id="prev-media-wrap" class="hidden w-full h-[170px] rounded-xl overflow-hidden bg-zinc-100 mb-3">
             <img id="prev-media" src="" alt="" class="w-full h-full object-cover">
           </div>
-          <p id="prev-body" class="text-[13px] text-stone-600 leading-relaxed mb-4">Your message appears cleanly alongside relevant stories and partner sites.</p>
-          <div class="pt-3.5 border-t border-ink/[0.08] flex items-center justify-between gap-3">
-            <span id="prev-domain" class="text-[11px] font-mono text-stone-400 truncate">socialgem.net</span>
-            <span id="prev-cta" class="inline-flex items-center bg-ink text-white px-4 py-2 rounded-full text-[11px] font-semibold uppercase tracking-[0.12em]">Learn More</span>
+          <p id="prev-body" class="text-[13px] text-zinc-600 leading-relaxed mb-4">Your message appears cleanly alongside relevant stories and partner sites.</p>
+          <div class="pt-3 border-t border-black/[0.05] flex items-center justify-between gap-3">
+            <span id="prev-domain" class="text-[11.5px] text-zinc-400 truncate">socialgem.net</span>
+            <span id="prev-cta" class="inline-flex items-center bg-ink text-white px-4 py-1.5 rounded-full text-[11.5px] font-medium">Learn More</span>
           </div>
         </article>
       </div>
@@ -350,26 +350,133 @@ sg_render_app_start([
 </form>
 
 <?php
+$interestsJson = json_encode($interests, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 $extraScripts = "<script>
 const MIN_BIDS = { cpc: {$minCpc}, cpm: {$minCpm} };
-const selectedInterests = new Set();
+const INTEREST_ITEMS = {$interestsJson};
+let interestPicker = null;
+let countryPicker = null;
+let selectedJournal = null;
+let previewMode = 'story_ad';
 let estTimer = null;
+let journalTimer = null;
 
-function toggleInterest(btn) {
-  const id = btn.getAttribute('data-id');
-  if (selectedInterests.has(id)) {
-    selectedInterests.delete(id);
-    btn.className = 'int-chip px-3.5 py-2 rounded-full text-xs font-medium border border-ink/15 bg-paper hover:border-ink transition-all cursor-pointer';
-  } else {
-    selectedInterests.add(id);
-    btn.className = 'int-chip px-3.5 py-2 rounded-full text-xs font-semibold border border-ink bg-ink text-white transition-all cursor-pointer';
-  }
+document.addEventListener('DOMContentLoaded', () => {
+  interestPicker = SGPickers.createInterestPicker('#interest-picker-root', {
+    items: INTEREST_ITEMS,
+    onChange: () => runEstimate()
+  });
+  countryPicker = SGPickers.createCountryPicker('#country-picker-root', {
+    onChange: () => runEstimate()
+  });
+  updatePreview();
   runEstimate();
+});
+
+function getObjective() {
+  return document.querySelector('input[name=\"objective\"]:checked')?.value || 'traffic';
 }
+
+function getSelectedFormats() {
+  return Array.from(document.querySelectorAll('input[name=\"formats\"]:checked')).map(el => el.value);
+}
+
+function onFormatsChange() {
+  const fmts = getSelectedFormats();
+  if (!fmts.length) {
+    // Keep at least one format selected
+    const first = document.querySelector('input[name=\"formats\"]');
+    if (first) first.checked = true;
+    SGAds.toast('Keep at least one ad format selected', 'info');
+  }
+  const active = getSelectedFormats();
+  if (!active.includes(previewMode) && active.length) {
+    setPreviewMode(active[0]);
+  }
+}
+
+function setPreviewMode(mode) {
+  previewMode = mode;
+  const isInt = mode === 'interstitial';
+  document.getElementById('pv-btn-story').className = !isInt
+    ? 'px-3 py-1 rounded-full bg-white text-ink font-medium shadow-xs cursor-pointer'
+    : 'px-3 py-1 rounded-full text-zinc-500 font-medium cursor-pointer';
+  document.getElementById('pv-btn-int').className = isInt
+    ? 'px-3 py-1 rounded-full bg-white text-ink font-medium shadow-xs cursor-pointer'
+    : 'px-3 py-1 rounded-full text-zinc-500 font-medium cursor-pointer';
+  updatePreview();
+}
+
 function onObjectiveChange(obj) {
+  const isJournal = obj === 'journal_follows';
+  document.getElementById('journal-picker-section').classList.toggle('hidden', !isJournal);
+  document.getElementById('brand-fields-row').classList.toggle('hidden', isJournal);
+  document.getElementById('cta-url-row').classList.toggle('hidden', isJournal);
+
+  document.getElementById('f-brand').required = !isJournal;
+  document.getElementById('f-cta-url').required = !isJournal;
+
   document.getElementById('f-billing').value = (obj === 'awareness') ? 'cpm' : 'cpc';
   onBillingChange();
+  if (isJournal && !selectedJournal) {
+    searchJournals('');
+  }
+  updatePreview();
 }
+
+function searchJournals(query) {
+  clearTimeout(journalTimer);
+  journalTimer = setTimeout(async () => {
+    const res = await SGAds.api('api/campaigns.php?action=search_journals&q=' + encodeURIComponent(query || ''));
+    if (!res.ok) return;
+    const list = res.data.journals || [];
+    const box = document.getElementById('journal-results');
+    if (!list.length) {
+      box.innerHTML = '<div class=\"px-3.5 py-3 text-[12.5px] text-zinc-400\">No Open Journals found</div>';
+    } else {
+      window.__sgJournalCache = {};
+      box.innerHTML = list.map(j => {
+        window.__sgJournalCache[j.id] = j;
+        const handle = j.username ? '@' + j.username.replace(/^@/, '') : 'Open Journal';
+        const tag = Number(j.is_mine) === 1 ? '<span class=\"text-[10.5px] text-brand-blue font-medium\">Yours</span>' : '';
+        return '<button type=\"button\" onclick=\"selectJournal(' + j.id + ')\" class=\"w-full text-left px-3.5 py-2.5 hover:bg-black/[0.04] flex items-center justify-between gap-3 cursor-pointer\">' +
+          '<div class=\"flex items-center gap-2.5 min-w-0\">' +
+            '<span class=\"w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs font-serif font-bold flex-shrink-0\" style=\"background:' + SGAds.escapeHtml(j.color || '#111111') + ';\">' + SGAds.escapeHtml((j.name || 'J').charAt(0).toUpperCase()) + '</span>' +
+            '<div class=\"min-w-0\"><div class=\"text-[13px] font-medium text-ink truncate\">' + SGAds.escapeHtml(j.name) + '</div><div class=\"text-[11px] text-zinc-400 truncate\">' + SGAds.escapeHtml(handle) + ' &middot; ' + Number(j.follower_count || 0) + ' followers</div></div>' +
+          '</div>' + tag +
+        '</button>';
+      }).join('');
+    }
+    box.classList.remove('hidden');
+  }, 180);
+}
+
+function selectJournal(id) {
+  const j = (window.__sgJournalCache || {})[id];
+  if (!j) return;
+  selectedJournal = j;
+  document.getElementById('f-promoted-folder-id').value = j.id;
+  document.getElementById('journal-results').classList.add('hidden');
+  document.getElementById('journal-search').value = '';
+  document.getElementById('sj-color').style.background = j.color || '#111111';
+  document.getElementById('sj-color').innerText = (j.name || 'J').charAt(0).toUpperCase();
+  document.getElementById('sj-name').innerText = j.name;
+  document.getElementById('sj-meta').innerText = (j.username ? '@' + j.username.replace(/^@/,'') + ' · ' : '') + Number(j.follower_count || 0) + ' active followers';
+  document.getElementById('selected-journal-card').classList.remove('hidden');
+  if (!document.getElementById('f-media-url').value && j.cover_image) {
+    document.getElementById('f-media-url').value = j.cover_image;
+  }
+  updatePreview();
+}
+
+function clearSelectedJournal() {
+  selectedJournal = null;
+  document.getElementById('f-promoted-folder-id').value = '';
+  document.getElementById('selected-journal-card').classList.add('hidden');
+  searchJournals('');
+  updatePreview();
+}
+
 function onBillingChange() {
   const m = document.getElementById('f-billing').value;
   const bid = document.getElementById('f-bid');
@@ -378,22 +485,21 @@ function onBillingChange() {
   if (m === 'cpc' && Number(bid.value) > 2) bid.value = '0.25';
   runEstimate();
 }
-function debouncedEstimate() { clearTimeout(estTimer); estTimer = setTimeout(runEstimate, 360); }
+
+function debouncedEstimate() { clearTimeout(estTimer); estTimer = setTimeout(runEstimate, 320); }
+
 function collectPlacements() {
   const out = ['tidings'];
   document.querySelectorAll('input[name=\"placements\"]:checked').forEach(el => out.push(el.value));
   return out;
 }
-function splitCsv(id) { return document.getElementById(id).value.split(',').map(s => s.trim()).filter(Boolean); }
 
 async function runEstimate() {
   const res = await SGAds.api('api/estimate.php', {
     method: 'POST',
     body: {
-      interest_ids: Array.from(selectedInterests).map(Number),
-      moods: splitCsv('f-moods'),
-      listening: splitCsv('f-listening'),
-      countries: splitCsv('f-countries'),
+      interest_ids: interestPicker ? interestPicker.getValues() : [],
+      countries: countryPicker ? countryPicker.getValues() : [],
       audience_mode: document.getElementById('f-mode').value,
       placements: collectPlacements(),
       billing_model: document.getElementById('f-billing').value,
@@ -412,22 +518,38 @@ async function runEstimate() {
 }
 
 function updatePreview() {
-  const fmt = document.querySelector('input[name=\"format\"]:checked')?.value || 'story_ad';
-  const isInt = fmt === 'interstitial';
-  document.getElementById('prev-format-badge').innerText = isInt ? 'Interstitial Ad (After Page Load)' : 'Story Ad';
+  const isInt = previewMode === 'interstitial';
+  const isJournal = getObjective() === 'journal_follows';
   const frame = document.getElementById('prev-frame');
   const closeBtn = document.getElementById('prev-int-close');
-  if (frame) frame.className = isInt ? 'p-4 rounded-[26px] bg-ink/75 backdrop-blur-xs transition-all duration-200' : 'transition-all duration-200 rounded-[24px]';
-  if (closeBtn) closeBtn.className = isInt ? 'flex absolute top-3.5 right-3.5 w-7 h-7 rounded-full bg-paper border border-ink/15 text-stone-600 items-center justify-center text-base leading-none' : 'hidden';
-  const brand = document.getElementById('f-brand').value.trim() || 'Your Brand';
+  if (frame) frame.className = isInt ? 'p-4 rounded-2xl bg-ink/80 transition-all duration-200' : 'transition-all duration-200 rounded-2xl';
+  if (closeBtn) closeBtn.className = isInt ? 'flex absolute top-3.5 right-3.5 w-7 h-7 rounded-full bg-[#F5F5F4] text-zinc-600 items-center justify-center text-base leading-none' : 'hidden';
+
+  const brand = (isJournal && selectedJournal) ? selectedJournal.name : (document.getElementById('f-brand').value.trim() || 'Your Brand');
+  const color = (isJournal && selectedJournal && selectedJournal.color) ? selectedJournal.color : (document.getElementById('f-color').value || '#007AFF');
   document.getElementById('prev-brand').innerText = brand;
-  document.getElementById('prev-handle').innerText = '@' + (document.getElementById('f-handle').value.trim() || 'brand').replace(/^@/,'');
-  document.getElementById('prev-book').style.background = document.getElementById('f-color').value || '#007AFF';
+  document.getElementById('prev-book').style.background = color;
   document.getElementById('prev-book').innerText = brand.charAt(0).toUpperCase();
+
+  // Handle ONLY shown for Follow Journal objective
+  const handleWrap = document.getElementById('prev-handle-wrap');
+  if (isJournal && selectedJournal && selectedJournal.username) {
+    document.getElementById('prev-handle').innerText = '@' + selectedJournal.username.replace(/^@/, '');
+    handleWrap.classList.remove('hidden');
+  } else {
+    handleWrap.classList.add('hidden');
+  }
+
   document.getElementById('prev-headline').innerText = document.getElementById('f-headline').value.trim() || 'Write a headline readers want to tap';
   document.getElementById('prev-body').innerText = document.getElementById('f-body').value.trim() || 'Your message appears cleanly alongside relevant stories and partner sites.';
-  document.getElementById('prev-cta').innerText = document.getElementById('f-cta-text').value;
-  try { document.getElementById('prev-domain').innerText = document.getElementById('f-cta-url').value ? new URL(document.getElementById('f-cta-url').value).hostname : 'socialgem.net'; } catch {}
+  document.getElementById('prev-cta').innerText = isJournal ? 'Follow Journal' : document.getElementById('f-cta-text').value;
+
+  if (isJournal) {
+    document.getElementById('prev-domain').innerText = selectedJournal ? ('socialgem.net/@' + (selectedJournal.username || 'journal').replace(/^@/,'')) : 'socialgem.net';
+  } else {
+    try { document.getElementById('prev-domain').innerText = document.getElementById('f-cta-url').value ? new URL(document.getElementById('f-cta-url').value).hostname : 'socialgem.net'; } catch {}
+  }
+
   const media = document.getElementById('f-media-url').value.trim();
   const wrap = document.getElementById('prev-media-wrap');
   if (media) { document.getElementById('prev-media').src = media; wrap.classList.remove('hidden'); } else wrap.classList.add('hidden');
@@ -440,7 +562,7 @@ async function uploadMedia(input) {
   const res = await SGAds.api('api/campaigns.php?action=upload_media', { method: 'POST', body: fd });
   if (res.ok && res.data.url) {
     document.getElementById('f-media-url').value = res.data.url;
-    updatePreview(); SGAds.toast('Uploaded', 'success');
+    updatePreview(); SGAds.toast('Media uploaded', 'success');
     document.getElementById('upload-label').innerText = 'Change Media';
   } else {
     SGAds.toast(res.data.error || 'Upload failed', 'error');
@@ -448,43 +570,59 @@ async function uploadMedia(input) {
   }
 }
 
-async function submitCampaign(saveDraft) {
-  const btn = document.getElementById('btn-submit'); btn.disabled = true;
-  const payload = {
-    campaign_name: document.getElementById('f-name').value.trim(),
-    objective: document.querySelector('input[name=\"objective\"]:checked')?.value || 'traffic',
-    save_as_draft: saveDraft,
-    budget_type: document.getElementById('f-budget-type').value,
-    daily_budget_usd: Number(document.getElementById('f-daily-budget').value || 20),
-    frequency_cap_day: Number(document.getElementById('f-freq-cap').value || 3),
-    billing_model: document.getElementById('f-billing').value,
-    bid_amount_usd: Number(document.getElementById('f-bid').value || 0.25),
-    audience_mode: document.getElementById('f-mode').value,
-    placements: collectPlacements(),
-    interest_ids: Array.from(selectedInterests).map(Number),
-    moods: splitCsv('f-moods'),
-    listening: splitCsv('f-listening'),
-    countries: splitCsv('f-countries'),
-    semantic_prompt: document.getElementById('f-semantic').value.trim(),
-    format: document.querySelector('input[name=\"format\"]:checked')?.value || 'story_ad',
-    brand_name: document.getElementById('f-brand').value.trim(),
-    brand_handle: document.getElementById('f-handle').value.trim(),
-    brand_color: document.getElementById('f-color').value,
-    headline: document.getElementById('f-headline').value.trim(),
-    body: document.getElementById('f-body').value.trim(),
-    cta_text: document.getElementById('f-cta-text').value,
-    cta_url: document.getElementById('f-cta-url').value.trim(),
-    media_url: document.getElementById('f-media-url').value.trim(),
-  };
-  const res = await SGAds.api('api/campaigns.php?action=create', { method: 'POST', body: payload });
+async function submitCampaign(saveAsDraft) {
+  const objective = getObjective();
+  const formats = getSelectedFormats();
+  if (!formats.length) {
+    SGAds.toast('Select at least one ad format', 'error');
+    return;
+  }
+  if (objective === 'journal_follows' && !document.getElementById('f-promoted-folder-id').value) {
+    SGAds.toast('Please select an Open Journal to promote', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = true;
+  const res = await SGAds.api('api/campaigns.php?action=create', {
+    method: 'POST',
+    body: {
+      save_as_draft: saveAsDraft,
+      campaign_name: document.getElementById('f-name').value.trim(),
+      objective,
+      placements: collectPlacements(),
+      interest_ids: interestPicker ? interestPicker.getValues() : [],
+      countries: countryPicker ? countryPicker.getValues() : [],
+      audience_mode: document.getElementById('f-mode').value,
+      semantic_prompt: document.getElementById('f-semantic').value.trim(),
+      formats,
+      promoted_folder_id: document.getElementById('f-promoted-folder-id').value ? Number(document.getElementById('f-promoted-folder-id').value) : null,
+      brand_name: document.getElementById('f-brand').value.trim(),
+      brand_color: document.getElementById('f-color').value,
+      headline: document.getElementById('f-headline').value.trim(),
+      body: document.getElementById('f-body').value.trim(),
+      cta_text: objective === 'journal_follows' ? 'Follow Journal' : document.getElementById('f-cta-text').value,
+      cta_url: objective === 'journal_follows' ? '' : document.getElementById('f-cta-url').value.trim(),
+      media_url: document.getElementById('f-media-url').value.trim(),
+      budget_type: document.getElementById('f-budget-type').value,
+      daily_budget_usd: Number(document.getElementById('f-daily-budget').value || 20),
+      frequency_cap_day: Number(document.getElementById('f-freq-cap').value || 3),
+      billing_model: document.getElementById('f-billing').value,
+      bid_amount_usd: Number(document.getElementById('f-bid').value || 0.25),
+    }
+  });
   btn.disabled = false;
   if (res.ok) {
-    SGAds.toast(res.data.message || 'Campaign created!', 'success');
-    setTimeout(() => location.href = 'campaigns.php', 700);
-  } else SGAds.toast(res.data.error || 'Could not create campaign', 'error');
+    SGAds.toast(res.data.message || 'Campaign submitted!', 'success');
+    setTimeout(() => location.href = 'campaigns', 650);
+  } else {
+    SGAds.toast(res.data.error || 'Could not create campaign', 'error');
+  }
 }
 
-document.getElementById('campaign-form').addEventListener('submit', e => { e.preventDefault(); submitCampaign(false); });
-document.addEventListener('DOMContentLoaded', () => { updatePreview(); runEstimate(); });
+document.getElementById('campaign-form').addEventListener('submit', e => {
+  e.preventDefault();
+  submitCampaign(false);
+});
 </script>";
 sg_render_app_end('', $extraScripts);

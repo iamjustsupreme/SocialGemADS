@@ -114,7 +114,7 @@ sg_render_app_start([
 <!-- Placement & Campaign Breakdowns -->
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
   <div class="lg:col-span-5 sg-card overflow-hidden">
-    <div class="px-5 py-4 border-b border-ink/[0.08]"><h3 class="text-[14px] font-semibold text-ink">By Placement</h3></div>
+    <div class="px-5 pt-5 pb-2"><h3 class="text-[14px] font-semibold text-ink">By Placement</h3></div>
     <div class="overflow-x-auto">
       <table class="sg-table">
         <thead><tr><th>Placement</th><th class="text-right">Impr.</th><th class="text-right">Clicks</th><th class="text-right">CTR</th><th class="text-right">Spend</th></tr></thead>
@@ -123,7 +123,7 @@ sg_render_app_start([
     </div>
   </div>
   <div class="lg:col-span-7 sg-card overflow-hidden">
-    <div class="px-5 py-4 border-b border-ink/[0.08]"><h3 class="text-[14px] font-semibold text-ink">Campaign Leaderboard</h3></div>
+    <div class="px-5 pt-5 pb-2"><h3 class="text-[14px] font-semibold text-ink">Campaign Leaderboard</h3></div>
     <div class="overflow-x-auto">
       <table class="sg-table">
         <thead><tr><th>Campaign</th><th>Format</th><th class="text-right">Impr.</th><th class="text-right">Clicks</th><th class="text-right">CTR</th><th class="text-right">Spend</th></tr></thead>
@@ -136,19 +136,19 @@ sg_render_app_start([
 <!-- Audience Breakdowns: Countries, Devices, Reader Moods -->
 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
   <div class="sg-card overflow-hidden">
-    <div class="px-5 py-3.5 border-b border-ink/[0.08]"><h3 class="text-[13px] font-semibold text-ink">Top Countries</h3></div>
+    <div class="px-5 pt-5 pb-2"><h3 class="text-[13px] font-semibold text-ink">Top Countries</h3></div>
     <div class="overflow-x-auto">
       <table class="sg-table"><thead><tr><th>Country</th><th class="text-right">Impr.</th><th class="text-right">Clicks</th></tr></thead><tbody id="tb-country"></tbody></table>
     </div>
   </div>
   <div class="sg-card overflow-hidden">
-    <div class="px-5 py-3.5 border-b border-ink/[0.08]"><h3 class="text-[13px] font-semibold text-ink">Devices</h3></div>
+    <div class="px-5 pt-5 pb-2"><h3 class="text-[13px] font-semibold text-ink">Devices</h3></div>
     <div class="overflow-x-auto">
       <table class="sg-table"><thead><tr><th>Device</th><th class="text-right">Impr.</th><th class="text-right">Clicks</th></tr></thead><tbody id="tb-device"></tbody></table>
     </div>
   </div>
   <div class="sg-card overflow-hidden">
-    <div class="px-5 py-3.5 border-b border-ink/[0.08]"><h3 class="text-[13px] font-semibold text-ink">Reader Moods</h3></div>
+    <div class="px-5 pt-5 pb-2"><h3 class="text-[13px] font-semibold text-ink">Reader Moods</h3></div>
     <div class="overflow-x-auto">
       <table class="sg-table"><thead><tr><th>Mood</th><th class="text-right">Impr.</th><th class="text-right">Clicks</th></tr></thead><tbody id="tb-mood"></tbody></table>
     </div>
