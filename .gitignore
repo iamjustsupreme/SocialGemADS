@@ -1,0 +1,10 @@
+# SocialGem Ads — Git Ignore
+uploads/*
+!uploads/.gitkeep
+.DS_Store
+*.log
+*.cache
+.env
+.env.local
+vendor/
+node_modules/
