@@ -494,7 +494,7 @@ if (empty($interests)) {
               <div class="text-[12px] text-zinc-500 font-medium mb-1">For Independent Websites</div>
               <h3 class="font-serif text-2xl sm:text-3xl text-ink">Website Publishers</h3>
               <p class="text-[14px] text-zinc-600 mt-3 leading-relaxed">
-                Submit your blog, magazine, or publication for human review. Drop in a lightweight Story Ad or post-load Interstitial tag and keep <strong>65% of every click</strong>, with clean analytics and automated Net-30 payouts starting at $50.
+                Submit your blog, magazine, or publication for review. Paste one Auto Ads script into your <code class="font-mono text-xs">&lt;head&gt;</code> &mdash; SocialGem handles Story Ad placement and post-load Interstitials automatically while you keep <strong>65% of every click</strong>.
               </p>
             </div>
 

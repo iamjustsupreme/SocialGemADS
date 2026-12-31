@@ -1,10 +1,10 @@
 <?php
 /**
- * SocialGem Ads Platform — Contextual & Geo Ad Serving API (v2)
+ * SocialGem Ads Platform — Contextual, Geo & Auto Ads Serving API (v3)
  * Serves Story Ads & Interstitials to:
  * - Tidings (always enabled)
  * - SocialGem App
- * - Approved Publisher Network websites (with page URL + content + visitor location analysis)
+ * - Approved Publisher Websites via Auto Ads (single site script) or explicit unit_key
  */
 
 header('Access-Control-Allow-Origin: *');
@@ -19,19 +19,158 @@ require_once dirname(__DIR__) . '/includes/AdAuction.php';
 require_once dirname(__DIR__) . '/includes/Security.php';
 require_once dirname(__DIR__) . '/includes/GeoLocator.php';
 
-SGSecurity::enforceRateLimit('serve', 180, 60);
+SGSecurity::enforceRateLimit('serve', 200, 60);
 
 $input = SGDB::readJsonInput();
 $req = array_merge($_GET, $input);
 
 $conn = SGDB::tryConn();
+$mode = strtolower(trim((string)($req['mode'] ?? '')));
+$siteIdParam = (int)($req['site_id'] ?? ($req['site'] ?? 0));
+$unitKey = trim((string)($req['unit_key'] ?? ''));
+
+$hiddenAdIds = [];
+if (!empty($req['hidden_ad_ids'])) {
+    $hiddenAdIds = is_array($req['hidden_ad_ids'])
+        ? $req['hidden_ad_ids']
+        : explode(',', (string)$req['hidden_ad_ids']);
+}
+
+$visitorCountry = GeoLocator::resolveCountry() ?: strtoupper(trim((string)($req['country'] ?? '')));
+$pageUrl = (string)($req['page_url'] ?? ($_SERVER['HTTP_REFERER'] ?? ''));
+$pageTitle = (string)($req['page_title'] ?? '');
+$pageContent = (string)($req['page_content'] ?? '');
+$serveTs = time();
+
+// ============================================================================
+// AUTO ADS MODE (Single Script per Website — AdSense-Style Default)
+// Automatically returns both optimal Story Ads + Post-Load Interstitial
+// ============================================================================
+if (($mode === 'auto' || ($siteIdParam > 0 && $unitKey === '')) && $conn) {
+    $site = null;
+    if ($siteIdParam > 0) {
+        $sStmt = @$conn->prepare("
+            SELECT id, domain, status, ads_enabled, story_ads_enabled, interstitial_enabled
+            FROM ad_publisher_sites WHERE id = ? LIMIT 1
+        ");
+        if ($sStmt) {
+            $sStmt->bind_param('i', $siteIdParam);
+            $sStmt->execute();
+            $site = $sStmt->get_result()->fetch_assoc();
+            $sStmt->close();
+        }
+    } elseif ($pageUrl !== '') {
+        $host = strtolower((string)(parse_url($pageUrl, PHP_URL_HOST) ?? ''));
+        $host = preg_replace('/^www\./', '', $host);
+        if ($host !== '') {
+            $sStmt = @$conn->prepare("
+                SELECT id, domain, status, ads_enabled, story_ads_enabled, interstitial_enabled
+                FROM ad_publisher_sites WHERE domain = ? LIMIT 1
+            ");
+            if ($sStmt) {
+                $sStmt->bind_param('s', $host);
+                $sStmt->execute();
+                $site = $sStmt->get_result()->fetch_assoc();
+                $sStmt->close();
+            }
+        }
+    }
+
+    if (!$site || $site['status'] !== 'approved' || (int)$site['ads_enabled'] !== 1) {
+        SGDB::jsonResponse([
+            'success'      => true,
+            'mode'         => 'auto',
+            'story_ads'    => [],
+            'interstitial' => null,
+            'reason'       => 'site_inactive_or_unapproved',
+        ]);
+    }
+
+    $pubSiteId = (int)$site['id'];
+    $storyOn = ((int)$site['story_ads_enabled'] === 1) && (SGDB::setting('story_ad_format_enabled', '1') === '1');
+    $intOn   = ((int)$site['interstitial_enabled'] === 1) && (SGDB::setting('interstitial_format_enabled', '1') === '1');
+
+    // Resolve default unit IDs for clean per-format attribution
+    $storyUnitId = 0;
+    $intUnitId = 0;
+    $uRes = @$conn->query("SELECT id, format FROM ad_publisher_units WHERE site_id = $pubSiteId AND status = 'active' ORDER BY id ASC");
+    if ($uRes) {
+        while ($ur = $uRes->fetch_assoc()) {
+            if ($ur['format'] === 'story_ad' && $storyUnitId === 0) $storyUnitId = (int)$ur['id'];
+            if ($ur['format'] === 'interstitial' && $intUnitId === 0) $intUnitId = (int)$ur['id'];
+        }
+    }
+
+    $baseCtx = [
+        'user_socialgem_id' => $req['user_socialgem_id'] ?? '',
+        'placement'         => 'publisher_network',
+        'hidden_ad_ids'     => $hiddenAdIds,
+        'device_type'       => $req['device_type'] ?? '',
+        'country'           => $visitorCountry,
+        'page_url'          => $pageUrl,
+        'page_title'        => $pageTitle,
+        'page_content'      => $pageContent,
+    ];
+
+    $requestedSlots = max(1, min(4, (int)($req['story_slots'] ?? 3)));
+    $storyAds = [];
+    if ($storyOn) {
+        $storyAds = AdAuction::selectAds(array_merge($baseCtx, [
+            'format' => 'story_ad',
+            'limit'  => $requestedSlots,
+        ]));
+        foreach ($storyAds as &$a) {
+            $a['publisher_site_id'] = $pubSiteId;
+            $a['ad_unit_id']        = $storyUnitId ?: null;
+            $a['visitor_country']   = $visitorCountry;
+            $a['serve_ts']          = $serveTs;
+            $a['serve_sig']         = SGSecurity::signAdToken((int)$a['creative_id'], 'publisher_network', $pubSiteId, $serveTs);
+        }
+        unset($a);
+    }
+
+    $interstitialAd = null;
+    if ($intOn) {
+        $intList = AdAuction::selectAds(array_merge($baseCtx, [
+            'format' => 'interstitial',
+            'limit'  => 1,
+        ]));
+        if (!empty($intList[0])) {
+            $interstitialAd = $intList[0];
+            $interstitialAd['publisher_site_id'] = $pubSiteId;
+            $interstitialAd['ad_unit_id']        = $intUnitId ?: null;
+            $interstitialAd['visitor_country']   = $visitorCountry;
+            $interstitialAd['serve_ts']          = $serveTs;
+            $interstitialAd['serve_sig']         = SGSecurity::signAdToken((int)$interstitialAd['creative_id'], 'publisher_network', $pubSiteId, $serveTs);
+        }
+    }
+
+    SGDB::jsonResponse([
+        'success'         => true,
+        'mode'            => 'auto',
+        'site_id'         => $pubSiteId,
+        'visitor_country' => $visitorCountry,
+        'config'          => [
+            'story_ads_enabled'         => $storyOn,
+            'interstitial_enabled'      => $intOn,
+            'max_story_ads'             => $requestedSlots,
+            'min_paragraphs_between'    => 3,
+            'interstitial_delay_ms'     => 1200,
+            'interstitial_cooldown_sec' => 180,
+        ],
+        'story_ads'       => $storyAds,
+        'interstitial'    => $interstitialAd,
+    ]);
+}
+
+// ============================================================================
+// STANDARD MODE (Tidings, SocialGem App, or explicit manual unit_key)
+// ============================================================================
 $placement = strtolower(trim((string)($req['placement'] ?? 'tidings')));
 $format = strtolower(trim((string)($req['format'] ?? '')));
 $pubSiteId = 0;
 $adUnitId = 0;
 
-// If served on a Publisher Website via unit_key, verify the site is approved & active
-$unitKey = trim((string)($req['unit_key'] ?? ''));
 if ($unitKey !== '' && $conn) {
     $uStmt = @$conn->prepare("
         SELECT u.id AS unit_id, u.site_id, u.format, u.status AS unit_status,
@@ -63,16 +202,6 @@ if ($unitKey !== '' && $conn) {
     }
 }
 
-$hiddenAdIds = [];
-if (!empty($req['hidden_ad_ids'])) {
-    $hiddenAdIds = is_array($req['hidden_ad_ids'])
-        ? $req['hidden_ad_ids']
-        : explode(',', (string)$req['hidden_ad_ids']);
-}
-
-// Detect visitor location server-side (CDN headers -> cached GeoLocator -> client hint)
-$visitorCountry = GeoLocator::resolveCountry() ?: strtoupper(trim((string)($req['country'] ?? '')));
-
 $ads = AdAuction::selectAds([
     'user_socialgem_id' => $req['user_socialgem_id'] ?? ($req['user_id'] ?? ''),
     'placement'         => $placement,
@@ -85,18 +214,17 @@ $ads = AdAuction::selectAds([
     'lng'               => $req['lng'] ?? null,
     'context_mood'      => $req['context_mood'] ?? '',
     'context_note_id'   => $req['context_note_id'] ?? 0,
-    'page_url'          => $req['page_url'] ?? ($_SERVER['HTTP_REFERER'] ?? ''),
-    'page_title'        => $req['page_title'] ?? '',
-    'page_content'      => $req['page_content'] ?? '',
+    'page_url'          => $pageUrl,
+    'page_title'        => $pageTitle,
+    'page_content'      => $pageContent,
 ]);
 
-// Attach publisher site/unit IDs and HMAC signed serve token for anti-forgery verification
-$serveTs = time();
 foreach ($ads as &$a) {
     if ($pubSiteId > 0) {
         $a['publisher_site_id'] = $pubSiteId;
         $a['ad_unit_id'] = $adUnitId;
     }
+    $a['visitor_country'] = $visitorCountry;
     $a['serve_ts']  = $serveTs;
     $a['serve_sig'] = SGSecurity::signAdToken((int)$a['creative_id'], (string)$a['placement'], (int)($a['publisher_site_id'] ?? 0), $serveTs);
 }

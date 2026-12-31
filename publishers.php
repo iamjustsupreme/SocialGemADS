@@ -88,10 +88,13 @@ sg_render_app_start([
   </div>
 
 <?php elseif ($tab === 'units'): ?>
-  <div class="sg-card p-6 space-y-5">
+  <div class="sg-card p-6 sm:p-7 space-y-5">
     <div>
-      <h3 class="text-[15px] font-semibold text-ink">Ad Units &amp; Embed Codes</h3>
-      <p class="text-[12.5px] text-zinc-500 mt-0.5">Place a <strong>Story Ad</strong> container inside your article feed, or drop an <strong>Interstitial</strong> tag before <code class="font-mono text-xs">&lt;/body&gt;</code> (loads after page load).</p>
+      <div class="text-[12px] font-medium text-brand-blue mb-1">Auto Ads &middot; Enabled by Default</div>
+      <h3 class="text-[16px] font-semibold text-ink">One Code. Everything Handled Automatically.</h3>
+      <p class="text-[13px] text-zinc-500 mt-1 max-w-2xl leading-relaxed">
+        Paste your site&rsquo;s Auto Ads script once inside your <code class="font-mono text-xs bg-[#F5F5F4] px-1.5 py-0.5 rounded">&lt;head&gt;</code> tag. SocialGem Ads automatically finds the cleanest reading spots for <strong>Story Ads</strong> and serves respectful post-load <strong>Interstitials</strong> &mdash; no manual ad placement needed.
+      </p>
     </div>
     <div id="units-list" class="space-y-4">Loading...</div>
   </div>
@@ -166,21 +169,27 @@ async function loadPubOverview() {
   const uList = document.getElementById('units-list');
   if (uList) {
     window.__sgSnippets = {};
-    uList.innerHTML = res.data.units.length
-      ? res.data.units.map(u => {
-          const snippet = '<div data-sg-unit=\"' + u.unit_key + '\" data-sg-format=\"' + u.format + '\"></div>\\n<script async src=\"' + TAG_SRC + '\"><\\/script>';
-          window.__sgSnippets[u.unit_key] = snippet;
-          return '<div class=\"bg-[#F7F7F5] rounded-xl p-4 space-y-3\">' +
+    const sites = res.data.sites || [];
+    uList.innerHTML = sites.length
+      ? sites.map(s => {
+          const autoSnippet = '<script async src=\"' + TAG_SRC + '?site=' + s.id + '\" crossorigin=\"anonymous\"><\\/script>';
+          window.__sgSnippets['site_' + s.id] = autoSnippet;
+          return '<div class=\"bg-[#F7F7F5] rounded-2xl p-5 space-y-3.5\">' +
             '<div class=\"flex flex-wrap items-center justify-between gap-2\">' +
-              '<div><span class=\"font-medium text-[14px] text-ink\">' + SGAds.escapeHtml(u.name) + '</span> <span class=\"text-[12px] text-zinc-500\">(' + SGAds.escapeHtml(u.domain) + ')</span></div>' +
-              '<div class=\"flex items-center gap-2\"><span class=\"sg-badge ' + (u.format==='interstitial'?'sg-badge-blue':'sg-badge-active') + '\">' + (u.format==='interstitial'?'Interstitial':'Story Ad') + '</span>' +
-              '<button type=\"button\" onclick=\"SGAds.copyText(window.__sgSnippets[\\'' + u.unit_key + '\\'], \\'Embed code copied\\')\" class=\"sg-btn sg-btn-outline sg-btn-sm\">Copy Code</button></div>' +
+              '<div>' +
+                '<div class=\"font-semibold text-[15px] text-ink\">' + SGAds.escapeHtml(s.domain) + '</div>' +
+                '<div class=\"text-[12px] text-zinc-500\">Auto Ads: Story Ads + Post-Load Interstitials</div>' +
+              '</div>' +
+              '<div class=\"flex items-center gap-2\">' +
+                '<span class=\"sg-badge sg-badge-' + SGAds.escapeHtml(s.status) + '\">' + SGAds.escapeHtml(s.status) + '</span>' +
+                '<button type=\"button\" onclick=\"SGAds.copyText(window.__sgSnippets[\\'site_' + s.id + '\\'], \\'Auto Ads code copied\\')\" class=\"sg-btn sg-btn-primary sg-btn-sm\">Copy Auto Ads Code</button>' +
+              '</div>' +
             '</div>' +
-            '<pre class=\"bg-[#111111] text-zinc-200 text-[11.5px] p-3.5 rounded-lg overflow-x-auto\">' + SGAds.escapeHtml(snippet) + '</pre>' +
-            '<div class=\"text-[12px] text-zinc-500 tnum\">Impr: ' + Number(u.total_impressions).toLocaleString() + ' &middot; Clicks: ' + Number(u.total_clicks).toLocaleString() + ' &middot; Earned: ' + SGAds.fmtMoney(u.total_earnings_usd) + '</div>' +
+            '<pre class=\"bg-[#111111] text-zinc-100 text-[12px] p-4 rounded-xl overflow-x-auto\">' + SGAds.escapeHtml(autoSnippet) + '</pre>' +
+            '<div class=\"text-[12px] text-zinc-500 tnum\">Clicks: ' + Number(s.total_clicks || 0).toLocaleString() + ' &middot; Earned: ' + SGAds.fmtMoney(s.total_earnings_usd || 0) + '</div>' +
           '</div>';
         }).join('')
-      : '<div class=\"text-[13px] text-zinc-500 py-4\">Add and verify a website first to generate ad embed codes.</div>';
+      : '<div class=\"text-[13px] text-zinc-500 py-4\">Submit your website first to get your one-line Auto Ads code.</div>';
   }
 }
 

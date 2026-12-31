@@ -1,6 +1,6 @@
 {
-  "version": "1.2.1",
+  "version": "1.3.0",
   "released_at": "2026-12-31",
   "channel": "stable",
-  "changelog": "Fixed homepage hero lockup spelling to REACH / PE[O]PLE / WHO [heart] READ and removed payment gateway names from homepage closing copy."
+  "changelog": "AdSense-style Auto Ads (default & required): single one-line <script> tag automatically places Story Ads in optimal reading spots and shows post-load Interstitials with session cooldown and full per-site/per-format attribution."
 }
