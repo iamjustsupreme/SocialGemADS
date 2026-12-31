@@ -1361,7 +1361,7 @@ ON DUPLICATE KEY UPDATE `setting_key` = `setting_key`;
 -- ----------------------------------------------------------------------------
 INSERT INTO `ad_platform_settings` (`setting_key`, `setting_value`, `setting_group`, `description`) VALUES
   ('app_version', '1.0.0', 'updater', 'Currently installed SocialGem Ads version'),
-  ('github_repo_owner', '', 'updater', 'GitHub username or organization hosting SocialGemADS'),
+  ('github_repo_owner', 'iamjustsupreme', 'updater', 'GitHub username or organization hosting SocialGemADS'),
   ('github_repo_name', 'SocialGemADS', 'updater', 'GitHub repository name'),
   ('github_branch', 'main', 'updater', 'GitHub branch to pull 1-click updates from'),
   ('github_token', '', 'updater', 'Optional GitHub Personal Access Token (required only for private repos)'),
