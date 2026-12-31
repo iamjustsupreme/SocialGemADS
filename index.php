@@ -130,9 +130,9 @@ if (empty($interests)) {
           <!-- Row 2 -->
           <div class="md:flex gap-6 items-center sg-reveal" style="transition-delay:0.08s;">
             <div class="text-[3.5rem] sm:text-7xl md:text-8xl xl:text-[9rem] flex items-center font-light leading-none tracking-wider select-none">
-              <span>READ</span>
+              <span>PE</span>
               <img src="https://socialgem.org/logo.jpg" alt="O" class="w-10 h-10 sm:w-16 sm:h-16 md:w-20 md:h-20 xl:w-28 xl:h-28 rounded-full object-cover mx-1 sm:mx-2 ring-1 ring-ink/20 flex-shrink-0">
-              <span>RS</span>
+              <span>PLE</span>
             </div>
             <p class="text-xs text-zinc-500 md:text-sm pt-2 md:pt-6 leading-5 max-w-[240px]">
               Real reader interests. Calm editorial formats. Across Tidings, SocialGem App &amp; Partner Websites.
@@ -148,7 +148,7 @@ if (empty($interests)) {
                   <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />
                 </svg>
               </span>
-              <span>CARE</span>
+              <span>READ</span>
             </div>
           </div>
         </div>
@@ -516,7 +516,7 @@ if (empty($interests)) {
       <div class="pointer-events-none absolute inset-0 dot-canvas-dark opacity-[0.07]"></div>
       <div class="relative z-10 max-w-7xl mx-auto px-5 sm:px-10 py-20 sm:py-28 flex flex-col lg:flex-row lg:items-end justify-between gap-10">
         <div class="max-w-2xl">
-          <div class="text-[12px] text-blue-400 font-medium mb-3">Transparent CPC &amp; CPM &middot; Stripe &amp; Paystack</div>
+          <div class="text-[12px] text-blue-400 font-medium mb-3">Transparent CPC &amp; CPM &middot; Built for Real Readers</div>
           <h2 class="text-3xl sm:text-5xl font-light tracking-tight leading-[1.08]">
             Put your work in front of people who actually <span class="font-serif italic">read.</span>
           </h2>

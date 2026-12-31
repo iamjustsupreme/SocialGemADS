@@ -1,6 +1,6 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "released_at": "2026-12-31",
   "channel": "stable",
-  "changelog": "Seamless line-free dashboard design (blended sidebar + topbar on #F5F5F4 canvas with floating white surfaces), Meta-Ads-style searchable Reader Interests picker, searchable Country picker (zero raw ISO inputs), both Story Ad & Interstitial selected by default, Follow Journal auto-fill picker (no URL/handle clutter), and dedicated Payments section with Creator Payouts (/payouts)."
+  "changelog": "Fixed homepage hero lockup spelling to REACH / PE[O]PLE / WHO [heart] READ and removed payment gateway names from homepage closing copy."
 }
