@@ -95,10 +95,10 @@ $pageDesc  = $article ? $article['meta_description'] : 'Complete guides for Soci
 <body class="bg-paper text-ink min-h-screen flex flex-col">
   <header class="border-b border-ink/10 bg-white/90 backdrop-blur-md sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-5 sm:px-8 h-[68px] flex items-center justify-between gap-4">
-      <a href="index" class="flex items-center gap-2.5 font-semibold text-sm">
+      <a href="./" class="flex items-center gap-2.5 font-semibold text-[15px]">
         <img src="https://socialgem.org/logo.jpg" class="w-7 h-7 rounded-full ring-1 ring-ink/15" alt="SocialGem">
-        <span>SocialGem Ads</span>
-        <span class="text-[10px] font-mono uppercase tracking-widest text-brand-blue">Help</span>
+        <span>Ads</span>
+        <span class="text-[11px] font-normal text-zinc-400">/ Help</span>
       </a>
       <div class="flex items-center gap-3">
         <a href="policies" class="hidden sm:inline text-xs font-semibold text-stone-600 hover:text-ink">Policies</a>

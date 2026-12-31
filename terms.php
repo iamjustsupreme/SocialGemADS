@@ -24,9 +24,9 @@ $revShare  = (int)SGDB::setting('publisher_rev_share_pct', 65);
 <body class="bg-paper text-ink">
   <header class="border-b border-ink/10 bg-white/90 backdrop-blur-md sticky top-0 z-30">
     <div class="max-w-4xl mx-auto px-6 h-[68px] flex items-center justify-between">
-      <a href="index" class="flex items-center gap-2.5 font-semibold text-sm">
+      <a href="./" class="flex items-center gap-2.5 font-semibold text-[15px]">
         <img src="https://socialgem.org/logo.jpg" class="w-7 h-7 rounded-full ring-1 ring-ink/15" alt="SocialGem">
-        <span>SocialGem Ads</span>
+        <span>Ads</span>
       </a>
       <div class="flex items-center gap-3">
         <a href="help" class="text-xs font-semibold text-stone-600 hover:text-ink">Help Center</a>

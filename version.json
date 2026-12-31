@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "released_at": "2026-12-31",
   "channel": "stable",
-  "changelog": "Initial complete release: Advertiser & Publisher Network, Tidings Email Ads, Open Journal 50+ Monetization, Stripe & Paystack, FraudGuard, SEO Help Center, Power Tools, REST API v1, and 1-Click GitHub Updater."
+  "changelog": "Major UI & UX overhaul: removed broken mobile bottom bar, rebuilt responsive hairline dashboard (Stripe/Linear aesthetic), removed invalid-click/fraud counts from advertiser UI, added dedicated Open Journals Monetization studio (/journals) separate from Websites (/publishers), standardized [Logo] Ads header everywhere, and rebuilt public homepage below the hero."
 }

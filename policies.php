@@ -22,9 +22,9 @@ $minFollowers = (int)SGDB::setting('journal_min_followers', 50);
 <body class="bg-paper text-ink">
   <header class="border-b border-ink/10 bg-white/90 backdrop-blur-md sticky top-0 z-30">
     <div class="max-w-4xl mx-auto px-6 h-[68px] flex items-center justify-between">
-      <a href="index" class="flex items-center gap-2.5 font-semibold text-sm">
-        <img src="https://socialgem.org/logo.jpg" class="w-7 h-7 rounded-full ring-1 ring-ink/15" alt="">
-        <span>SocialGem Ads</span>
+      <a href="./" class="flex items-center gap-2.5 font-semibold text-[15px]">
+        <img src="https://socialgem.org/logo.jpg" class="w-7 h-7 rounded-full ring-1 ring-ink/15" alt="SocialGem">
+        <span>Ads</span>
       </a>
       <a href="dashboard" class="sg-btn sg-btn-primary sg-btn-sm">Dashboard</a>
     </div>

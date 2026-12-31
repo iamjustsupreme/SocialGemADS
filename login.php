@@ -41,9 +41,9 @@ $resetUrl = SGDB::config()['socialgem_auth']['reset_password_url'];
 
   <!-- Minimal Header -->
   <header class="relative z-10 flex items-center justify-between px-6 sm:px-10 py-5">
-    <a href="index.php" class="flex items-center gap-2.5">
-      <img src="https://socialgem.org/logo.jpg" alt="SocialGem" class="w-8 h-8 rounded-full ring-1 ring-white/30">
-      <span class="text-xs font-semibold tracking-[0.2em] uppercase text-white/80">SocialGem Ads</span>
+    <a href="./" class="flex items-center gap-2.5">
+      <img src="https://socialgem.org/logo.jpg" alt="SocialGem" class="w-7 h-7 rounded-full ring-1 ring-white/25">
+      <span class="text-[15px] font-semibold tracking-tight text-white">Ads</span>
     </a>
     <span id="step-tag" class="text-[10.5px] font-semibold tracking-[0.22em] text-zinc-500">01 / START</span>
   </header>

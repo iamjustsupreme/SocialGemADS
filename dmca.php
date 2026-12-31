@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body class="bg-paper text-ink min-h-screen">
   <header class="border-b border-ink/10 bg-white/90 sticky top-0 z-30">
     <div class="max-w-3xl mx-auto px-6 h-[64px] flex items-center justify-between">
-      <a href="index" class="font-semibold text-sm flex items-center gap-2"><img src="https://socialgem.org/logo.jpg" class="w-7 h-7 rounded-full" alt="">SocialGem Ads</a>
+      <a href="./" class="font-semibold text-[15px] flex items-center gap-2.5"><img src="https://socialgem.org/logo.jpg" class="w-7 h-7 rounded-full ring-1 ring-ink/15" alt="SocialGem">Ads</a>
       <a href="policies" class="text-xs font-semibold text-stone-600 hover:text-ink">Policies</a>
     </div>
   </header>

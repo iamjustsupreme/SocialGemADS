@@ -35,7 +35,7 @@ $allOk = $dbOk && ($settings['platform_enabled'] ?? '1') === '1';
 <body class="bg-paper text-ink min-h-screen">
   <header class="border-b border-ink/10 bg-white/90 sticky top-0 z-30">
     <div class="max-w-3xl mx-auto px-6 h-[64px] flex items-center justify-between">
-      <a href="index" class="font-semibold text-sm flex items-center gap-2"><img src="https://socialgem.org/logo.jpg" class="w-7 h-7 rounded-full" alt="">SocialGem Ads Status</a>
+      <a href="./" class="font-semibold text-[15px] flex items-center gap-2.5"><img src="https://socialgem.org/logo.jpg" class="w-7 h-7 rounded-full ring-1 ring-ink/15" alt="SocialGem"><span>Ads</span><span class="text-[11px] font-normal text-zinc-400">/ Status</span></a>
       <a href="dashboard" class="sg-btn sg-btn-primary sg-btn-sm">Dashboard</a>
     </div>
   </header>
